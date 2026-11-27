@@ -6,10 +6,22 @@ const { invalidateCache } = require("../middlewares/cache.middleware");
 const { notifyNewCourse } = require("../services/notification.service");
 const config = require("../config/env");
 
+// ✅ Cover art URL: multer writes the file under uploads/<folder>, so the public
+// URL is "/uploads/courses/<file>". Storing req.file.path directly gave
+// "uploads/courses/<file>" (no leading slash) and the course cards requested
+// "http://host:3501uploads/courses/<file>" → the image never displayed.
+const coverUrl = (file) =>
+  file
+    ? `/uploads/${file.path.replace(/\\/g, "/").replace(/^.*?uploads\//, "")}`
+    : null;
+
 // ================= CREATE COURSE =================
 exports.createCourse = async (req, res) => {
   try {
     const { title, description, tags, price, category, subCategory } = req.body;
+
+    // ✅ Cover image comes as multipart/form-data (field: bgImage)
+    const bgImage = coverUrl(req.file);
 
     // ✅ Normaliser le role
     const userRole = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
@@ -22,6 +34,7 @@ exports.createCourse = async (req, res) => {
       price: price || 0,
       category: category || '',
       subCategory: subCategory || '',
+      bgImage,
       trainer: req.user._id,
       isApproved
     });
@@ -287,9 +300,11 @@ exports.updateCourse = async (req, res) => {
     if (price !== undefined) course.price = price;
     if (category) course.category = category;
     if (subCategory !== undefined) course.subCategory = subCategory;
+    // ✅ Trainer replaced the course cover image
+    if (req.file) course.bgImage = coverUrl(req.file);
     // ✅ Only admins flip approval, and non-admin price changes require re-approval
     if (isApproved !== undefined && userRole === "admin") course.isApproved = isApproved;
-    if (userRole !== "admin" && (title || description || tags || price !== undefined || category)) {
+    if (userRole !== "admin" && (title || description || tags || price !== undefined || category || req.file)) {
       course.isApproved = false;
     }
 

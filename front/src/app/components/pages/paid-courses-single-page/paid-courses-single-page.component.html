@@ -55,8 +55,8 @@
 
       <!-- ---------- Purchase card (sticky) ---------- -->
       <aside class="buy">
-        <div class="buy__thumb" [style.background]="getCourseColor(course.category)">
-          <i [class]="getCategoryIcon(course.category)"></i>
+        <div class="buy__thumb" [style.background]="courseThumb(course)">
+          <i *ngIf="!course.bgImage" [class]="getCategoryIcon(course.category)"></i>
           <span class="buy__cat">{{ course.category || 'Course' }}</span>
         </div>
 

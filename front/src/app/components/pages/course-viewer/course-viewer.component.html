@@ -133,7 +133,7 @@
                               border-radius: 20px;"
                               [style.background]="lesson.contentType === 'video' ? '#EEF2FB' : '#dbeafe'"
                               [style.color]="lesson.contentType === 'video' ? '#1E3A8A' : '#3b82f6'">
-                              {{ lesson.contentType === 'video' ? 'Vidéo' : 'PDF' }}
+                              {{ lessonType(lesson) }}
                             </span>
                             <span *ngIf="lesson.quiz?.questions?.length > 0"
                               style="font-size: 10px; font-weight: 600; padding: 2px 8px;
@@ -179,30 +179,58 @@
                 </p>
 
                 <!-- Vidéo -->
-                <div *ngIf="isVideo && !showQuiz" class="mb-4">
+                <div *ngIf="isVideo && !showQuiz && contentUrl" class="mb-4">
                   <video controls class="w-100"
                     style="border-radius: 12px; max-height: 450px;">
                     <source [src]="safeContentUrl" type="video/mp4">
                   </video>
                 </div>
 
+                <!-- Image -->
+                <div *ngIf="isImage && !showQuiz && contentUrl" class="mb-4">
+                  <img [src]="contentUrl" [alt]="currentLesson.title"
+                    style="border-radius: 12px; max-width: 100%; display: block;
+                      margin: 0 auto; border: 1px solid #e2e8f0;">
+                </div>
+
                 <!-- PDF -->
-                <div *ngIf="isPDF && !showQuiz" class="mb-4">
+                <div *ngIf="isPDF && !showQuiz && contentUrl" class="mb-4">
                   <iframe [src]="safeContentUrl" width="100%" height="600px"
                     style="border-radius: 12px; border: 1px solid #e2e8f0;"></iframe>
                 </div>
 
-                <div *ngIf="!isVideo && !isPDF && !showQuiz" class="alert alert-warning">
+                <!-- Any other file: no inline preview, the student downloads it -->
+                <div *ngIf="isFile && !showQuiz && contentUrl" class="mb-4"
+                  style="text-align: center; padding: 32px 20px; border-radius: 12px;
+                    border: 1px dashed #cbd5e1; background: #f8fafc;">
+                  <div style="font-size: 40px; margin-bottom: 10px; color: #1E3A8A;">
+                    <i class="bx bx-file"></i>
+                  </div>
+                  <p style="color: #475569; font-size: 14px; margin: 0 0 16px;">
+                    This lesson is provided as a file — download it to open it.
+                  </p>
+                  <button (click)="downloadContent()"
+                    style="padding: 12px 28px; border: none; border-radius: 12px;
+                      background: linear-gradient(135deg, #1E3A8A, #0B0D12);
+                      color: white; font-weight: 600; font-size: 14px; cursor: pointer;">
+                    <i class="bx bx-download"></i> Download File
+                  </button>
+                </div>
+
+                <div *ngIf="contentError && !showQuiz" class="alert alert-danger"
+                  style="border-radius: 10px;">{{ contentError }}</div>
+
+                <div *ngIf="!isVideo && !isPDF && !isImage && !isFile && !showQuiz" class="alert alert-warning">
                   No content file for this lesson yet.
                 </div>
 
                 <!-- Download -->
-                <div *ngIf="contentUrl && !showQuiz" class="text-center mt-3">
+                <div *ngIf="contentUrl && !showQuiz && !isFile" class="text-center mt-3">
                   <button (click)="downloadContent()"
                     style="padding: 10px 24px; border: none; border-radius: 12px;
                       background: linear-gradient(135deg, #10b981, #059669);
                       color: white; font-weight: 600; font-size: 13px; cursor: pointer;">
-                    <i class="bx bx-download"></i> Download {{ isPDF ? 'PDF' : 'Video' }}
+                    <i class="bx bx-download"></i> Download {{ downloadLabel }}
                   </button>
                 </div>
 

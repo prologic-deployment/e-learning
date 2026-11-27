@@ -127,6 +127,17 @@ export class CoursesBasicGridPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Card artwork: the trainer's background image when set, else the category colour */
+  courseThumb(course: any): string {
+    if (course?.bgImage) {
+      // stored as "/uploads/courses/..." — older rows lack the leading slash
+      const path = String(course.bgImage);
+      const url = environment.backendUrl + (path.startsWith('/') ? path : '/' + path);
+      return `linear-gradient(rgba(11,13,18,.3), rgba(11,13,18,.55)), url("${url}") center/cover no-repeat`;
+    }
+    return this.getCourseColor(course?.category);
+  }
+
   private loadRatings(): void {
     for (const course of this.courses) {
       if (this.reviewsMap[course._id]) continue;

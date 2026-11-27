@@ -39,6 +39,10 @@ export class TrainerDashboardComponent implements OnInit {
   createCourseError = '';
   createdCourse: any = null;
 
+  // ✅ Course cover image (uploaded with the course, shown on the catalogue cards)
+  bgImageFile: File | null = null;
+  bgImagePreview: string | null = null;
+
   // Lessons
   newLesson = { title: '', content: '' };
   lessonFile: File | null = null;
@@ -165,6 +169,11 @@ export class TrainerDashboardComponent implements OnInit {
     );
   }
 
+  /** Course cover URL: stored as "/uploads/courses/..." (older rows lack the slash) */
+  bgUrl(path: string): string {
+    return this.backendUrl + (path.startsWith('/') ? path : '/' + path);
+  }
+
   editCourse(course: any): void {
     this.createdCourse = course;
     this.newCourse = {
@@ -174,6 +183,8 @@ export class TrainerDashboardComponent implements OnInit {
       price: course.price || 0,
       category: course.category || ''
     };
+    this.bgImageFile = null;
+    this.bgImagePreview = course.bgImage ? this.bgUrl(course.bgImage) : null;
     this.loadLessons(course._id);
     this.setTab('create');
   }
@@ -192,19 +203,21 @@ export class TrainerDashboardComponent implements OnInit {
     this.createCourseError = '';
     this.createCourseSuccess = '';
 
-    const body = {
-      title: this.newCourse.title,
-      description: this.newCourse.description,
-      tags: this.newCourse.tags,
-      price: this.newCourse.price,
-      category: this.newCourse.category
-    };
+    const formData = new FormData();
+    formData.append('title', this.newCourse.title);
+    formData.append('description', this.newCourse.description);
+    formData.append('tags', this.newCourse.tags);
+    formData.append('price', String(this.newCourse.price));
+    formData.append('category', this.newCourse.category);
+    if (this.bgImageFile) formData.append('bgImage', this.bgImageFile);
 
-    this.http.put(`${this.apiUrl}/courses/${this.createdCourse._id}`, body).subscribe({
+    this.http.put(`${this.apiUrl}/courses/${this.createdCourse._id}`, formData).subscribe({
       next: (data: any) => {
         this.createCourseLoading = false;
         this.createCourseSuccess = 'Course updated ! ';
-        this.createdCourse = { ...this.createdCourse, ...body };
+        this.createdCourse = data.course || { ...this.createdCourse, ...this.newCourse };
+        this.bgImageFile = null;
+        if (data.course?.bgImage) this.bgImagePreview = this.bgUrl(data.course.bgImage);
         setTimeout(() => this.createCourseSuccess = '', 3000);
       },
       error: (err) => {
@@ -311,22 +324,34 @@ export class TrainerDashboardComponent implements OnInit {
   // ========== CREATE COURSE ==========
   onLessonFileSelected(event: any): void { this.lessonFile = event.target.files[0]; }
 
+  onBgImageSelected(event: any): void {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    this.bgImageFile = file;
+    const reader = new FileReader();
+    reader.onload = (e: any) => { this.bgImagePreview = e.target.result; };
+    reader.readAsDataURL(file);
+  }
+
   createCourse(): void {
     this.createCourseLoading = true;
     this.createCourseError = '';
     this.createCourseSuccess = '';
-    const body = {
-      title: this.newCourse.title,
-      description: this.newCourse.description,
-      tags: this.newCourse.tags,
-      price: this.newCourse.price,
-      category: this.newCourse.category
-    };
-    this.http.post(`${this.apiUrl}/courses`, body).subscribe({
+    // multipart: the cover image travels with the course fields
+    const formData = new FormData();
+    formData.append('title', this.newCourse.title);
+    formData.append('description', this.newCourse.description);
+    formData.append('tags', this.newCourse.tags);
+    formData.append('price', String(this.newCourse.price));
+    formData.append('category', this.newCourse.category);
+    if (this.bgImageFile) formData.append('bgImage', this.bgImageFile);
+    this.http.post(`${this.apiUrl}/courses`, formData).subscribe({
       next: (data: any) => {
         this.createCourseLoading = false;
         this.createCourseSuccess = 'Course created ! Now add lessons ';
         this.createdCourse = data.course;
+        this.bgImageFile = null;
+        if (data.course?.bgImage) this.bgImagePreview = this.bgUrl(data.course.bgImage);
         this.loadLessons(data.course._id);
       },
       error: (err) => {

@@ -67,6 +67,15 @@ app.use(
   })
 );
 
+// ✅ Course cover images are catalogue artwork — public, like avatars.
+app.use(
+  "/uploads/courses",
+  express.static(path.join(__dirname, "../uploads/courses"), {
+    maxAge: "7d",
+    index: false
+  })
+);
+
 app.use("/api/stats", statsRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/files", fileRoutes);

@@ -56,7 +56,7 @@ exports.register = async (req, res, next) => {
 
     if (wantsTrainer) {
       // Let every admin know there is a request to review (best effort)
-      notifyAdminsOfTrainerRequest(user).catch(() => {});
+      notifyAdminsOfTrainerRequest(user).catch(() => { });
       return res.status(201).json({
         success: true,
         pendingApproval: true,

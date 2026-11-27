@@ -22,8 +22,11 @@ export class CourseViewerComponent implements OnInit {
   isPurchased = false;
   contentUrl = '';
   safeContentUrl: SafeResourceUrl = '';
+  contentError = '';
   isVideo = false;
   isPDF = false;
+  isImage = false;
+  isFile = false;
 
   enrollLoading = false;
   enrollSuccess = '';
@@ -137,20 +140,51 @@ export class CourseViewerComponent implements OnInit {
     this.quizSubmitted = false;
     this.quizAnswers = [];
     this.showFinalExam = false;
+    this.contentError = '';
 
     // ✅ SECURITY: content is delivered through the authenticated, access-checked
     // streaming endpoint — the old approach exposed raw /uploads URLs.
     if (this.currentLesson?._id && (this.currentLesson?.contentType || this.currentLesson?.contentFile)) {
       this.isVideo = this.currentLesson.contentType === 'video';
       this.isPDF = this.currentLesson.contentType === 'pdf';
-      this.contentUrl = `${this.apiUrl}/files/lesson/${this.currentLesson._id}`;
-      this.safeContentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.contentUrl);
+      this.isImage = this.currentLesson.contentType === 'image';
+      // Anything that is not video/image/PDF is download-only.
+      this.isFile = !this.isVideo && !this.isPDF && !this.isImage;
+      this.contentUrl = '';
+      this.safeContentUrl = '';
+      this.loadStreamUrl(this.currentLesson._id);
     } else {
       this.isVideo = false;
       this.isPDF = false;
+      this.isImage = false;
+      this.isFile = false;
       this.contentUrl = '';
       this.safeContentUrl = '';
     }
+  }
+
+  /**
+   * ✅ <video>/<iframe> requests bypass Angular's HTTP interceptor, so they
+   * cannot send the Authorization header. Ask the API for a short-lived token
+   * scoped to this lesson and carry it in the URL instead.
+   */
+  private loadStreamUrl(lessonId: string): void {
+    this.http.get(`${this.apiUrl}/files/lesson/${lessonId}/stream-token`).subscribe({
+      next: (res: any) => {
+        if (this.currentLesson?._id !== lessonId) return; // user switched lesson meanwhile
+        this.contentUrl = `${this.apiUrl}/files/lesson/${lessonId}?token=${encodeURIComponent(res.token)}`;
+        this.safeContentUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.contentUrl);
+        this.contentError = '';
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        if (this.currentLesson?._id !== lessonId) return;
+        this.contentUrl = '';
+        this.safeContentUrl = '';
+        this.contentError = err.error?.message || 'Could not load this lesson content.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   checkEnrollment(courseId: string): void {
@@ -394,11 +428,31 @@ export class CourseViewerComponent implements OnInit {
   }
 
   downloadContent(): void {
+    if (!this.contentUrl) return;
     const link = document.createElement('a');
-    link.href = this.contentUrl;
-    link.download = `${this.currentLesson?.title || this.course.title}.${this.isPDF ? 'pdf' : 'mp4'}`;
+    // `download=1` makes the API answer with Content-Disposition: attachment,
+    // so any file type lands in the student's downloads with its real name.
+    link.href = this.contentUrl + (this.contentUrl.includes('?') ? '&' : '?') + 'download=1';
+    link.download = this.currentLesson?.title || this.course?.title || 'lesson';
     link.target = '_blank';
     link.click();
+  }
+
+  /** Label used by the lesson type badge and the download button */
+  get downloadLabel(): string {
+    if (this.isPDF) return 'PDF';
+    if (this.isImage) return 'Image';
+    if (this.isVideo) return 'Video';
+    return 'File';
+  }
+
+  lessonType(lesson: any): string {
+    switch (lesson?.contentType) {
+      case 'video': return 'Video';
+      case 'image': return 'Image';
+      case 'pdf': return 'PDF';
+      default: return 'File';
+    }
   }
 
   canAccessContent(): boolean {

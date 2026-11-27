@@ -2,6 +2,20 @@ const Lesson = require("../models/Lesson");
 const Course = require("../models/Course");
 const path = require("path");
 
+// ✅ Uploaded files decide how the viewer renders the lesson
+const VIDEO_EXTENSIONS = [".mp4", ".mov", ".avi", ".mkv"];
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+
+const PDF_EXTENSIONS = [".pdf"];
+
+// `file` = no inline preview: the student downloads it.
+const contentTypeFor = (ext) => {
+  if (VIDEO_EXTENSIONS.includes(ext)) return "video";
+  if (IMAGE_EXTENSIONS.includes(ext)) return "image";
+  if (PDF_EXTENSIONS.includes(ext)) return "pdf";
+  return "file";
+};
+
 // Ajouter une leçon à un cours
 exports.addLesson = async (req, res) => {
   try {
@@ -25,7 +39,7 @@ exports.addLesson = async (req, res) => {
     if (req.file) {
       contentFile = req.file.path.replace(/\\/g, '/');
       const ext = path.extname(req.file.originalname).toLowerCase();
-      contentType = ['.mp4', '.mov', '.avi', '.mkv'].includes(ext) ? 'video' : 'pdf';
+      contentType = contentTypeFor(ext);
     }
 
     // Compter les leçons existantes pour l'ordre automatique
@@ -134,7 +148,7 @@ exports.updateLesson = async (req, res) => {
     if (req.file) {
       contentFile = req.file.path.replace(/\\/g, '/');
       const ext = path.extname(req.file.originalname).toLowerCase();
-      contentType = ['.mp4', '.mov', '.avi', '.mkv'].includes(ext) ? 'video' : 'pdf';
+      contentType = contentTypeFor(ext);
     }
 
     const updated = await Lesson.findByIdAndUpdate(

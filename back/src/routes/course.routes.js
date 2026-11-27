@@ -35,9 +35,9 @@ router.get("/:id", optionalAuth, cacheConfig.short, getCourseById);
 router.get("/:id/full", protect, authorize("trainer", "admin"), getCourseById);
 router.patch("/:id/sale", protect, authorize("admin"), setSale);   // ✅ promotion (admin)
 
-router.post("/", protect, authorize("trainer", "admin"), upload.single("contentFile"), createCourse);
+router.post("/", protect, authorize("trainer", "admin"), upload.single("bgImage"), createCourse);
 
-router.put("/:id", protect, authorize("trainer", "admin"), updateCourse);
+router.put("/:id", protect, authorize("trainer", "admin"), upload.single("bgImage"), updateCourse);
 
 router.delete("/:id", protect, authorize("trainer", "admin"), deleteCourse);
 

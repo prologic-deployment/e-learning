@@ -38,6 +38,11 @@ const courseSchema = new mongoose.Schema(
       type: String,
       default: null
     },
+    // ✅ Cover image uploaded by the trainer — shown on the catalogue cards
+    bgImage: {
+      type: String,
+      default: null
+    },
     isApproved: {
       type: Boolean,
       default: false

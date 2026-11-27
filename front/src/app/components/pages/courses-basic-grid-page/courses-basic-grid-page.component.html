@@ -152,9 +152,9 @@
       <div class="cards" *ngIf="!loading && courses.length">
         <article *ngFor="let course of courses; trackBy: trackById" class="card"
                  (click)="openCourse(course._id)" tabindex="0" (keyup.enter)="openCourse(course._id)">
-          <div class="card__thumb" [style.background]="getCourseColor(course.category)">
+          <div class="card__thumb" [style.background]="courseThumb(course)">
             <span class="card__cat">{{ course.category || 'Course' }}</span>
-            <i [class]="getCategoryIcon(course.category) + ' card__icon'"></i>
+            <i *ngIf="!course.bgImage" [class]="getCategoryIcon(course.category) + ' card__icon'"></i>
             <span class="card__price-tag" [class.free]="!course.price" [class.sale]="pv(course).onSale">
               {{ !course.price ? 'Free' : pv(course).onSale ? ('-' + pv(course).discountPercent + '%') : (course.price + ' TND') }}
             </span>

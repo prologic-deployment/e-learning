@@ -14,6 +14,7 @@ export class CoursesComponent implements OnInit {
   courses: any[] = [];
   loading = true;
   apiUrl = environment.apiUrl;
+  backendUrl = environment.backendUrl;
 
   enrollSuccess = '';
   enrollError = '';
@@ -37,6 +38,13 @@ export class CoursesComponent implements OnInit {
       },
       error: () => { this.loading = false; }
     });
+  }
+
+  /** Course cover: stored as "/uploads/courses/..." (older rows lack the slash) */
+  coverSrc(course: any): string {
+    if (!course?.bgImage) return 'assets/img/courses/courses-img1.jpg';
+    const path = String(course.bgImage);
+    return this.backendUrl + (path.startsWith('/') ? path : '/' + path);
   }
 
   goToCourse(courseId: string): void {

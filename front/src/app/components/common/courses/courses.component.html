@@ -26,7 +26,8 @@
         *ngFor="let course of courses">
         <div class="single-courses-box">
           <div class="image">
-            <img src="assets/img/courses/courses-img1.jpg" alt="course">
+            <img [src]="coverSrc(course)"
+              alt="course">
             <a (click)="goToCourse(course._id)" class="link-btn" style="cursor:pointer;"></a>
           </div>
           <div class="content">

@@ -19,7 +19,7 @@ const lessonSchema = new mongoose.Schema(
     },
     contentType: {
       type: String,
-      enum: ["pdf", "video"],
+      enum: ["pdf", "video", "image", "file"],
       default: "pdf"
     },
     order: {

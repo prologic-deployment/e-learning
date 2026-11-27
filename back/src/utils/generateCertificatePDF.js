@@ -2,8 +2,8 @@
  * Certificate of completion — Prologic Academy brand (dark blue + black).
  *
  * A4 landscape PDF written to back/uploads/certificates/<file>.pdf.
- * Layout: dark ink side band (logo + verification details) with a blue edge,
- * and a white main area (holder name, course, details, signatures, seal).
+ * Layout: dark ink side band (white logo + verification details) with a blue edge,
+ * and a white main area (holder name, course, details, signatures, verified badge).
  *
  * Fonts are the PDF built-ins (Helvetica family) so no font files are needed.
  */
@@ -20,11 +20,15 @@ const LINE = "#D6DEF3";
 
 const CERT_DIR = path.join(__dirname, "../../uploads/certificates");
 
-/** Official Prologic Academy logo (blue wordmark + black ACADEMY), 390×97 */
-const LOGO_PATH = path.join(__dirname, "../assets/brand/prologic-academy-logo.png");
-const LOGO_RATIO = 97 / 390;
+/** White knockout wordmark for the dark band, 370×94 */
+const LOGO_PATH = path.join(__dirname, "../assets/brand/prologic-academy-logo-white.png");
+const LOGO_RATIO = 94 / 370;
 
-/** Round seal with a check mark */
+/** "VERIFIED LEARNER" rosette badge, 347×438 */
+const BADGE_PATH = path.join(__dirname, "../assets/brand/prologic-academy-verified-badge.png");
+const BADGE_RATIO = 438 / 347;
+
+/** Fallback badge (round seal with a check mark) if the asset is missing */
 function drawSeal(doc, cx, cy, r) {
   doc.save();
   doc.circle(cx, cy, r).fill(BLUE);
@@ -94,13 +98,11 @@ async function generateCertificatePDF(d) {
     for (let gy = 24; gy < H; gy += 24) doc.moveTo(0, gy).lineTo(BAND, gy).lineWidth(0.5).stroke("#FFFFFF");
     doc.restore();
 
-    // logo — the wordmark needs a light backdrop, so it sits on a white plate
+    // logo — white knockout placed straight on the ink band (no plate)
     if (fs.existsSync(LOGO_PATH)) {
-      const plateX = 36, plateY = 40, plateW = 172, plateH = 52, pad = 12;
-      const logoW = plateW - pad * 2;
+      const logoW = 162;
       const logoH = logoW * LOGO_RATIO;
-      doc.roundedRect(plateX, plateY, plateW, plateH, 6).fill("#FFFFFF");
-      doc.image(LOGO_PATH, plateX + pad, plateY + (plateH - logoH) / 2, { width: logoW, height: logoH });
+      doc.image(LOGO_PATH, 36, 44, { width: logoW, height: logoH });
     } else {
       // fallback if the asset is missing: plain wordmark
       doc.font("Helvetica-Bold").fontSize(17).fillColor("#FFFFFF").text("PROLOGIC", 36, 52, { characterSpacing: 0.6 });
@@ -179,7 +181,14 @@ async function generateCertificatePDF(d) {
     doc.font("Helvetica-Bold").fontSize(11).fillColor(INK).text("Prologic Academy", s2, sy + 8, { width: sigW });
     doc.font("Helvetica").fontSize(9).fillColor(MUTED).text("Training director", s2, sy + 24, { width: sigW });
 
-    drawSeal(doc, X + MW - 46, sy + 6, 44);
+    // verified badge — right-aligned with the signature blocks
+    if (fs.existsSync(BADGE_PATH)) {
+      const badgeH = 104;
+      const badgeW = badgeH / BADGE_RATIO;
+      doc.image(BADGE_PATH, X + MW - badgeW, sy + 50 - badgeH, { width: badgeW, height: badgeH });
+    } else {
+      drawSeal(doc, X + MW - 46, sy + 6, 44);
+    }
 
     // footer note
     doc.font("Helvetica").fontSize(7.5).fillColor("#8A909C")

@@ -12,6 +12,8 @@ const createFolder = (folderPath) => {
 createFolder("uploads/videos");
 createFolder("uploads/pdfs");
 createFolder("uploads/images");
+createFolder("uploads/courses");
+createFolder("uploads/others");
 createFolder("uploads/certificates");
 createFolder("uploads/avatars");
 createFolder("uploads/cvs");
@@ -20,12 +22,13 @@ createFolder("uploads/cvs");
 const getDestination = (file) => {
   const ext = path.extname(file.originalname).toLowerCase();
   const videoTypes = [".mp4", ".mov", ".avi", ".mkv"];
-  const imageTypes = [".jpg", ".jpeg", ".png", ".webp"];
+  const imageTypes = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 
   if (videoTypes.includes(ext)) return "uploads/videos";
   if (ext === ".pdf") return "uploads/pdfs";
   
   if (imageTypes.includes(ext)) {
+    if (file.fieldname === "bgImage") return "uploads/courses";
     if (file.fieldname === "avatar") return "uploads/avatars";
     if (file.fieldname === "photo") return "uploads/images";
     return "uploads/images";
@@ -47,7 +50,11 @@ const storage = multer.diskStorage({
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = /pdf|mp4|mov|avi|mkv|jpg|jpeg|png|webp/;
+  // ✅ Lesson attachments accept ANY file type: the viewer previews video,
+  // image and PDF, and lets the student download everything else.
+  if (file.fieldname === "contentFile") return cb(null, true);
+
+  const allowedTypes = /pdf|mp4|mov|avi|mkv|jpg|jpeg|png|webp|gif/;
   const extname = allowedTypes.test(
     path.extname(file.originalname).toLowerCase()
   );
