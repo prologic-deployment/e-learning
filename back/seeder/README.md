@@ -21,11 +21,13 @@ Idempotent: safe to run on every deploy, as many times as you like.
    icons, colours, descriptions and sub-category lists; nothing is duplicated
    or deleted. The frontend loads them from `GET /api/categories`.
 2. **Badges** — the 13 badge definitions.
-3. **Admin account** — created from `back/.env` **only if it does not exist**.
-   An existing account is never modified (no password reset).
+3. **Super user account** — created from `back/.env` **only when both values are
+   set and the account does not exist**. An existing account is never modified
+   (no password reset). The API performs the same check at boot, so setting the
+   variables is enough.
 
 ```env
-ADMIN_EMAIL=admin@yourcompany.tn     # required the first time
+ADMIN_EMAIL=admin@yourcompany.tn     # set to create the super user
 ADMIN_PASSWORD=ChangeMe2026          # ≥ 8 chars, 1 uppercase, 1 digit
 ADMIN_FIRSTNAME=Platform             # optional
 ADMIN_LASTNAME=Admin                 # optional
@@ -33,8 +35,8 @@ ADMIN_DATE_OF_BIRTH=1990-01-01       # optional
 ADMIN_PHONE=+216...                  # optional
 ```
 
-If no admin exists and these are not set, the seed stops with a clear error.
-Remove `ADMIN_PASSWORD` from `.env` after the first sign-in.
+If these are not set, nothing is created — the seed and the server still start
+normally. Remove `ADMIN_PASSWORD` from `.env` after the first sign-in.
 
 ## Test seed — `npm run seed:test`
 

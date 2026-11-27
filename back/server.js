@@ -10,6 +10,7 @@ const connectDB = require("./src/config/db");
 const redisClient = require("./src/config/redis.config");
 const startDeadlineReminderJob = require("./src/jobs/deadlineReminder.job");
 const { initBadges } = require("./src/services/badge.service");
+const { ensureSuperUser } = require("./src/services/superUser.service");
 
 // ✅ Fail fast on missing/invalid configuration
 config.validateEnv();
@@ -79,6 +80,15 @@ const startServer = async () => {
     // 2. Badges
     console.log("🏅 Initializing badges...");
     await initBadges();
+
+    // 2b. Super user from env — creates it only when ADMIN_EMAIL and
+    // ADMIN_PASSWORD are set; otherwise (or if it already exists) nothing happens.
+    const superUser = await ensureSuperUser();
+    if (superUser.created) {
+      console.log(`👑 Super user created: ${superUser.email}`);
+    } else if (superUser.reason === "error") {
+      console.warn(`⚠️  Super user not seeded: ${superUser.error}`);
+    }
 
     // 3. Redis (optional — only when CACHE_ENABLED=true)
     await redisClient.connect();

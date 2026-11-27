@@ -90,9 +90,8 @@ function brandShell(bodyHtml) {
                 &copy; ${YEAR} Prologic Academy &mdash; All rights reserved.
               </div>
               <div style="margin-top:8px;">
-                2, Rue Apollo XI, 1082 Tunis, Mahrajene &middot; prologic@prologic.com.tn
-              </div>
-              <div style="margin-top:8px;">
+                <a href="mailto:prologic@prologic.com.tn" style="color:#D7E2FF; text-decoration:none;">prologic@prologic.com.tn</a>
+                &middot;
                 <a href="${home}" style="color:#FFFFFF; text-decoration:underline;">${host}</a>
               </div>
             </td>
