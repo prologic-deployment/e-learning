@@ -20,18 +20,9 @@ const LINE = "#D6DEF3";
 
 const CERT_DIR = path.join(__dirname, "../../uploads/certificates");
 
-/** The Prologic Academy mark (blue square, white "P" with a play notch) */
-function drawMark(doc, x, y, size) {
-  const k = size / 40;
-  doc.save();
-  doc.rect(x, y, size, size).fill(BLUE);
-  // P: stem + bowl  (same geometry as the website logo SVG, 40×40 grid)
-  doc.path(`M${x + 9 * k} ${y + 7 * k} h${15 * k} a${9 * k} ${9 * k} 0 0 1 0 ${18 * k} h${-7 * k} v${8 * k} h${-8 * k} Z`)
-     .fill("#FFFFFF");
-  // play-triangle counter
-  doc.polygon([x + 17 * k, y + 11.5 * k], [x + 17 * k, y + 20.5 * k], [x + 24 * k, y + 16 * k]).fill(BLUE);
-  doc.restore();
-}
+/** Official Prologic Academy logo (blue wordmark + black ACADEMY), 390×97 */
+const LOGO_PATH = path.join(__dirname, "../assets/brand/prologic-academy-logo.png");
+const LOGO_RATIO = 97 / 390;
 
 /** Round seal with a check mark */
 function drawSeal(doc, cx, cy, r) {
@@ -103,10 +94,18 @@ async function generateCertificatePDF(d) {
     for (let gy = 24; gy < H; gy += 24) doc.moveTo(0, gy).lineTo(BAND, gy).lineWidth(0.5).stroke("#FFFFFF");
     doc.restore();
 
-    // logo
-    drawMark(doc, 36, 44, 46);
-    doc.font("Helvetica-Bold").fontSize(17).fillColor("#FFFFFF").text("PROLOGIC", 92, 52, { characterSpacing: 0.6 });
-    doc.font("Helvetica-Bold").fontSize(7.5).fillColor("#9DB4EE").text("ACADEMY", 93, 73, { characterSpacing: 3.6 });
+    // logo — the wordmark needs a light backdrop, so it sits on a white plate
+    if (fs.existsSync(LOGO_PATH)) {
+      const plateX = 36, plateY = 40, plateW = 172, plateH = 52, pad = 12;
+      const logoW = plateW - pad * 2;
+      const logoH = logoW * LOGO_RATIO;
+      doc.roundedRect(plateX, plateY, plateW, plateH, 6).fill("#FFFFFF");
+      doc.image(LOGO_PATH, plateX + pad, plateY + (plateH - logoH) / 2, { width: logoW, height: logoH });
+    } else {
+      // fallback if the asset is missing: plain wordmark
+      doc.font("Helvetica-Bold").fontSize(17).fillColor("#FFFFFF").text("PROLOGIC", 36, 52, { characterSpacing: 0.6 });
+      doc.font("Helvetica-Bold").fontSize(7.5).fillColor("#9DB4EE").text("ACADEMY", 37, 73, { characterSpacing: 3.6 });
+    }
 
     // verification block
     const vx = 36, vw = BAND - 64;

@@ -14,4 +14,16 @@ export class FooterComponent implements OnInit {
 
     ngOnInit(): void {}
   currentYear = new Date().getFullYear();
+
+  /** Pages whose footer is dark — the logo switches to its white knockout */
+  private readonly darkFooterRoutes = [
+    '/vendor-certification-etraining',
+    '/distance-learning',
+    '/online-education-courses',
+    '/online-art-learning'
+  ];
+
+  get isDarkFooter(): boolean {
+    return this.darkFooterRoutes.includes(this.router.url);
+  }
 }
