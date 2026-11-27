@@ -29,7 +29,6 @@ const YEAR = new Date().getFullYear();
 /** Designed shell around every email: logo header, white card, blue footer. */
 function brandShell(bodyHtml) {
   const home = config.frontendUrl;
-  const host = home.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -88,11 +87,6 @@ function brandShell(bodyHtml) {
                        font-size:12px; line-height:1.7;">
               <div style="font-size:13px; font-weight:700; color:#FFFFFF; letter-spacing:0.3px;">
                 &copy; ${YEAR} Prologic Academy &mdash; All rights reserved.
-              </div>
-              <div style="margin-top:8px;">
-                <a href="mailto:prologic@prologic.com.tn" style="color:#D7E2FF; text-decoration:none;">prologic@prologic.com.tn</a>
-                &middot;
-                <a href="${home}" style="color:#FFFFFF; text-decoration:underline;">${host}</a>
               </div>
             </td>
           </tr>
