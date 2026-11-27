@@ -209,19 +209,22 @@ exports.forgotPassword = async (req, res) => {
       to: user.email,
       subject: 'Reset Your Password',
       html: `
-        <div style="font-family: Arial; max-width: 600px; margin: 0 auto;">
-          <h2>🔐 Password Reset Request</h2>
-          <p>Hello <strong>${user.firstname}</strong>,</p>
-          <p>You requested to reset your password. Click the button below :</p>
-          <a href="${resetLink}"
-            style="background: #667eea; color: white; padding: 12px 24px;
-            border-radius: 8px; text-decoration: none;
-            display: inline-block; margin: 20px 0;">
-            🔑 Reset Password
-          </a>
-          <p>This link expires in <strong>10 minutes</strong>.</p>
-          <p>If you didn't request this, ignore this email.</p>
-        </div>
+        <h2 style="margin:0 0 14px; font-size:20px; color:#0B1526;">Password reset request</h2>
+        <p style="margin:0 0 14px;">Hello <strong>${user.firstname}</strong>,</p>
+        <p style="margin:0 0 22px; color:#5B6883;">
+          We received a request to reset the password of your Prologic Academy account.
+        </p>
+        <a href="${resetLink}"
+           style="display:inline-block; background:#0032A1; color:#FFFFFF; padding:14px 26px;
+                  border-radius:10px; text-decoration:none; font-weight:700; font-size:14px;">
+          Reset my password
+        </a>
+        <p style="margin:22px 0 8px; font-size:13px; color:#5B6883;">
+          This link expires in <strong>10 minutes</strong>.
+        </p>
+        <p style="margin:0; font-size:13px; color:#5B6883;">
+          If you did not request this, no action is needed &mdash; your password stays unchanged.
+        </p>
       `
     }).catch(err => console.error('❌ Email error:', err.message));
 
@@ -267,18 +270,20 @@ exports.resetPassword = async (req, res) => {
       to: user.email,
       subject: '🔐 Password Changed Successfully',
       html: `
-        <div style="font-family: Arial; max-width: 600px; margin: 0 auto;">
-          <h2>🔐 Password Changed</h2>
-          <p>Hello <strong>${user.firstname}</strong>,</p>
-          <p>Your password has been changed successfully.</p>
-          <p>If you didn't make this change, please contact us immediately.</p>
-          <div style="background: #f8f9fa; padding: 15px;
-            border-radius: 8px; margin: 20px 0;">
-            <p style="margin: 0;">
-              📅 Date: <strong>${new Date().toLocaleString()}</strong>
-            </p>
-          </div>
+        <h2 style="margin:0 0 14px; font-size:20px; color:#0B1526;">Password changed</h2>
+        <p style="margin:0 0 14px;">Hello <strong>${user.firstname}</strong>,</p>
+        <p style="margin:0 0 18px; color:#5B6883;">
+          Your Prologic Academy password has been changed successfully.
+        </p>
+        <div style="background:#EEF2FA; border-left:3px solid #0032A1; padding:14px 16px;
+                    border-radius:8px; margin:0 0 18px;">
+          <p style="margin:0; font-size:13px; color:#5B6883;">
+            Date: <strong style="color:#0B1526;">${new Date().toLocaleString()}</strong>
+          </p>
         </div>
+        <p style="margin:0; font-size:13px; color:#5B6883;">
+          If you did not make this change, contact us immediately.
+        </p>
       `
     }).catch(err => console.error('❌ Email error:', err.message));
 
@@ -315,13 +320,20 @@ exports.changePassword = async (req, res) => {
       to: user.email,
       subject: '🔐 Password Changed Successfully',
       html: `
-        <div style="font-family: Arial; max-width: 600px; margin: 0 auto;">
-          <h2>🔐 Password Changed</h2>
-          <p>Hello <strong>${user.firstname}</strong>,</p>
-          <p>Your password has been changed successfully.</p>
-          <p>📅 Date: <strong>${new Date().toLocaleString()}</strong></p>
-          <p>If you didn't make this change, please contact us immediately.</p>
+        <h2 style="margin:0 0 14px; font-size:20px; color:#0B1526;">Password changed</h2>
+        <p style="margin:0 0 14px;">Hello <strong>${user.firstname}</strong>,</p>
+        <p style="margin:0 0 18px; color:#5B6883;">
+          Your Prologic Academy password has been changed successfully.
+        </p>
+        <div style="background:#EEF2FA; border-left:3px solid #0032A1; padding:14px 16px;
+                    border-radius:8px; margin:0 0 18px;">
+          <p style="margin:0; font-size:13px; color:#5B6883;">
+            Date: <strong style="color:#0B1526;">${new Date().toLocaleString()}</strong>
+          </p>
         </div>
+        <p style="margin:0; font-size:13px; color:#5B6883;">
+          If you did not make this change, contact us immediately.
+        </p>
       `
     }).catch(err => console.error('❌ Email error:', err.message));
 

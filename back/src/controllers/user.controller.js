@@ -179,7 +179,7 @@ exports.createTrainer = async (req, res) => {
         </div>
         <p style="color:red;">⚠️ Ce mot de passe est temporaire — changez-le dès la première connexion !</p>
         <a href="${config.frontendUrl}/profile-authentication" 
-           style="background:#2c3e50;color:white;padding:12px 25px;text-decoration:none;border-radius:5px;display:inline-block;">
+           style="background:#0032A1;color:#FFFFFF;padding:14px 26px;text-decoration:none;border-radius:10px;display:inline-block;font-weight:700;">
           🚀 Se connecter
         </a>
       `
@@ -232,7 +232,7 @@ exports.createManager = async (req, res) => {
         </div>
         <p style="color:red;">⚠️ Ce mot de passe est temporaire — changez-le dès la première connexion !</p>
         <a href="${config.frontendUrl}/profile-authentication" 
-           style="background:#2c3e50;color:white;padding:12px 25px;text-decoration:none;border-radius:5px;display:inline-block;">
+           style="background:#0032A1;color:#FFFFFF;padding:14px 26px;text-decoration:none;border-radius:10px;display:inline-block;font-weight:700;">
           🚀 Se connecter
         </a>
       `

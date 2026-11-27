@@ -176,21 +176,14 @@ async function notifyIssued(userId, course, score) {
       to: user.email,
       subject: `Your certificate for "${course.title}"`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0B0D12;">
-          <div style="background:#0B0D12; padding:18px 24px; border-left:6px solid #1E3A8A;">
-            <span style="color:#fff; font-weight:700; letter-spacing:1px;">PROLOGIC</span>
-            <span style="color:#9DB4EE; font-size:11px; letter-spacing:3px; margin-left:6px;">ACADEMY</span>
-          </div>
-          <div style="padding:24px;">
-            <h2 style="margin:0 0 12px;">Congratulations ${user.firstname}!</h2>
-            <p>You completed <strong>${course.title}</strong>${score != null ? ` with a final exam score of <strong>${score}%</strong>` : ""}.</p>
-            <p>Your certificate is available in your dashboard.</p>
-            <a href="${config.frontendUrl}/dashboard?tab=certificates"
-               style="display:inline-block; margin-top:12px; background:#1E3A8A; color:#fff; padding:12px 20px; text-decoration:none; font-weight:700;">
-              View my certificate
-            </a>
-          </div>
-        </div>`
+        <h2 style="margin:0 0 12px; font-size:20px; color:#0B1526;">Congratulations ${user.firstname}!</h2>
+        <p style="margin:0 0 14px; color:#5B6883;">You completed <strong>${course.title}</strong>${score != null ? ` with a final exam score of <strong>${score}%</strong>` : ""}.</p>
+        <p style="margin:0 0 22px; color:#5B6883;">Your certificate is available in your dashboard.</p>
+        <a href="${config.frontendUrl}/dashboard?tab=certificates"
+           style="display:inline-block; background:#0032A1; color:#FFFFFF; padding:14px 26px;
+                  border-radius:10px; text-decoration:none; font-weight:700; font-size:14px;">
+          View my certificate
+        </a>`
     });
   }
 }

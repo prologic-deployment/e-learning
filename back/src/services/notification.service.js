@@ -85,7 +85,7 @@ exports.notifyNewCourse = async (course) => {
           <p><strong>Prix :</strong> ${course.price === 0 ? 'Gratuit 🆓' : course.price + ' TND'}</p>
         </div>
         <a href="${config.frontendUrl}/courses-grid"
-           style="background:#2c3e50;color:white;padding:12px 25px;text-decoration:none;border-radius:5px;display:inline-block;">
+           style="background:#0032A1;color:#FFFFFF;padding:14px 26px;text-decoration:none;border-radius:10px;display:inline-block;font-weight:700;">
           🚀 Voir le cours
         </a>
         <br><br>
