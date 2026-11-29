@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
 import { StatsService } from '../../../../services/stats.service';
@@ -10,6 +10,7 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-manager-dashboard',
   templateUrl: './manager-dashboard.component.html',

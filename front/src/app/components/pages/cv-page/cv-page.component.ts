@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CvService } from '../../../services/cv.service';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-cv-page',
   templateUrl: './cv-page.component.html',

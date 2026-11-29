@@ -1,10 +1,11 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
 import { categoryColor, categoryIcon } from '../../../shared/categories';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-elearning-school-demo',
   templateUrl: './elearning-school-demo.component.html',

@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-profile-authentication-page',
   templateUrl: './profile-authentication-page.component.html',

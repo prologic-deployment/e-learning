@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Prologic Academy logo — the official wordmark ("prologic" in dark blue,
@@ -11,6 +11,7 @@ import { Component, Input } from '@angular/core';
  *   <app-brand-logo theme="dark"></app-brand-logo>    for dark backgrounds
  */
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-brand-logo',
   template: `

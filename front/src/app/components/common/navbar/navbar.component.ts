@@ -1,7 +1,8 @@
-import { Router, NavigationEnd } from '@angular/router';
+import {
+Router, NavigationEnd } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { SocketService } from '../../../services/socket.service';
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -73,6 +74,7 @@ const ROLE_MENUS: { [role: string]: { title: string; items: MenuItem[] }[] } = {
 };
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-navbar',
   templateUrl: './navbar.component.html',

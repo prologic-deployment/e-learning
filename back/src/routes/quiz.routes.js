@@ -11,6 +11,7 @@ const {
   getFinalExam,
   submitLessonQuiz2,
   getAllQuizResults,
+  resetQuizAttempts,
   deleteQuizFromLesson,
   deleteQuiz2FromLesson,
   deleteFinalExam
@@ -31,6 +32,8 @@ router.post("/final/:courseId/submit", protect, aiLimiter, submitFinalExam);
 // so exam creation from the UI 404'd.
 router.post("/final/:courseId", protect, authorize("trainer", "admin"), addFinalExam);
 router.get("/results/all", protect, authorize("admin", "trainer"), getAllQuizResults);
+// ✅ "Contact your trainer to reset" — trainer/admin resets ONE learner's counter
+router.patch("/attempts/reset", protect, authorize("trainer", "admin"), resetQuizAttempts);
 router.delete("/lesson/:lessonId/delete", protect, authorize("trainer", "admin"), deleteQuizFromLesson);
 router.delete("/lesson/:lessonId/quiz2/delete", protect, authorize("trainer", "admin"), deleteQuiz2FromLesson);
 router.delete("/final/:courseId/delete", protect, authorize("trainer", "admin"), deleteFinalExam);

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { CartService } from '../../../services/cart.service';
 import { AuthService } from '../../../services/auth.service';
@@ -6,6 +6,7 @@ import { formatTnd } from '../../../shared/pricing';
 import { categoryColor, categoryIcon } from '../../../shared/categories';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-cart-page',
   templateUrl: './cart-page.component.html',

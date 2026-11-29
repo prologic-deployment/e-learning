@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { priceView, formatTnd, PriceView } from '../../../shared/pricing';
 
 /**
@@ -9,6 +9,7 @@ import { priceView, formatTnd, PriceView } from '../../../shared/pricing';
  *   <app-price [course]="course" size="lg" [showEnds]="true"></app-price>
  */
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-price',
   template: `

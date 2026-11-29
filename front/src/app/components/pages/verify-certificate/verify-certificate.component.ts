@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
@@ -9,6 +9,7 @@ import { environment } from '../../../../environments/environment';
  * certificate (/verify/<serial>), or used manually from /verify.
  */
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-verify-certificate',
   templateUrl: './verify-certificate.component.html',

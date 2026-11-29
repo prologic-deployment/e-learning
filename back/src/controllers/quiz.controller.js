@@ -200,6 +200,87 @@ exports.deleteFinalExam = async (req, res) => {
 };
 
 // ============================================================
+// TRAINER / ADMIN — reset ONE learner's attempts
+// The block message tells the learner to "contact your trainer to reset", so
+// this is the trainer side of that promise. It clears the server-side counter
+// that gates submissions (lesson quiz, quiz 2, or final exam) for a single
+// learner on a single course. Course ownership is enforced like quiz CRUD, so
+// a trainer can never touch another trainer's learners.
+// ============================================================
+
+exports.resetQuizAttempts = async (req, res) => {
+  try {
+    const { userId, courseId, lessonId, quizKey } = req.body;
+
+    if (!userId || !courseId) {
+      return res.status(400).json({ success: false, message: "userId and courseId are required." });
+    }
+
+    const course = await Course.findById(courseId);
+    if (!course) return res.status(404).json({ success: false, message: "Course not found" });
+
+    const userRole = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
+    if (userRole !== "admin" && course.trainer.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: "You do not own this course." });
+    }
+
+    const enrollment = await Enrollment.findOne({ user: userId, course: courseId });
+    if (!enrollment) {
+      return res.status(404).json({ success: false, message: "This student is not enrolled in this course." });
+    }
+
+    const key = quizKey === "final" ? "final" : quizKey === "quiz2" ? "quiz2" : "quiz";
+    let maxAttempts;
+    let label;
+
+    if (key === "final") {
+      maxAttempts = course.finalExam?.maxAttempts || 3;
+      label = "Final exam";
+
+      enrollment.finalExamAttempts = 0;
+      // The stored score stays as history; only the counter that gates a new
+      // submission is rolled back, so the two stay in lockstep.
+      if (enrollment.finalExamResult) enrollment.finalExamResult.attempts = 0;
+    } else {
+      if (!lessonId) {
+        return res.status(400).json({ success: false, message: "lessonId is required for a lesson quiz." });
+      }
+
+      const lesson = await Lesson.findById(lessonId).select("title course quiz.maxAttempts quiz2.maxAttempts");
+      if (!lesson) return res.status(404).json({ success: false, message: "Lesson not found" });
+      if (lesson.course?.toString() !== courseId.toString()) {
+        return res.status(400).json({ success: false, message: "This lesson does not belong to that course." });
+      }
+
+      maxAttempts = (key === "quiz2" ? lesson.quiz2?.maxAttempts : lesson.quiz?.maxAttempts) || 3;
+      label = lesson.title || "Lesson quiz";
+
+      if (!Array.isArray(enrollment.quizAttemptCounts)) enrollment.quizAttemptCounts = [];
+      const counter = enrollment.quizAttemptCounts.find(
+        a => a.lesson?.toString() === lessonId.toString() && a.quizKey === key
+      );
+      if (counter) counter.count = 0;
+
+      const storedResults = key === "quiz2" ? (enrollment.quiz2Results || []) : enrollment.quizResults;
+      const savedResult = storedResults.find(r => r.lesson?.toString() === lessonId.toString());
+      if (savedResult) savedResult.attempts = 0;
+    }
+
+    await enrollment.save();
+
+    res.status(200).json({
+      success: true,
+      message: `Attempts reset for this student (${label}). They can try again.`,
+      attemptsUsed: 0,
+      maxAttempts
+    });
+  } catch (error) {
+    console.error('resetQuizAttempts error:', error.message);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// ============================================================
 // SUBMISSIONS (enrolled users — answers never sent to clients)
 // ============================================================
 
@@ -556,34 +637,47 @@ exports.getAllQuizResults = async (req, res) => {
       ]
     })
       .populate('user', 'firstname lastname email')
-      .populate('course', 'title category trainer')
-      .populate('quizResults.lesson', 'title');
+      .populate('course', 'title category trainer finalExam.maxAttempts')
+      .populate('quizResults.lesson', 'title quiz.maxAttempts');
 
     const results = [];
 
     enrollments.forEach(enrollment => {
       enrollment.quizResults.forEach(qr => {
+        // ✅ lessonId/quizKey let the trainer reset THIS learner's counter,
+        // maxAttempts + blocked drive the "Reset attempts" action in the UI.
+        const lessonMax = qr.lesson?.quiz?.maxAttempts || 3;
         results.push({
           user: enrollment.user,
           course: enrollment.course,
+          lessonId: qr.lesson?._id || null,
+          quizKey: 'quiz',
           lessonTitle: qr.lesson?.title || 'Lesson Quiz',
           type: 'lesson_quiz',
           score: qr.score,
           passed: qr.passed,
           attempts: qr.attempts,
+          maxAttempts: lessonMax,
+          blocked: !qr.passed && (qr.attempts || 0) >= lessonMax,
           completedAt: qr.completedAt
         });
       });
 
       if (enrollment.finalExamResult?.score !== undefined) {
+        const examMax = enrollment.course?.finalExam?.maxAttempts || 3;
         results.push({
           user: enrollment.user,
           course: enrollment.course,
+          lessonId: null,
+          quizKey: 'final',
           lessonTitle: 'Final Exam',
           type: 'final_exam',
           score: enrollment.finalExamResult.score,
           passed: enrollment.finalExamResult.passed,
           attempts: enrollment.finalExamResult.attempts,
+          maxAttempts: examMax,
+          blocked: !enrollment.finalExamResult.passed &&
+            (enrollment.finalExamResult.attempts || 0) >= examMax,
           completedAt: enrollment.finalExamResult.completedAt
         });
       }

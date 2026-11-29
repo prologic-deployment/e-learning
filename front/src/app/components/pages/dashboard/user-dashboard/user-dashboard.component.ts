@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
 import { SocketService } from '../../../../services/socket.service';
@@ -8,6 +8,7 @@ import { Subscription } from 'rxjs';
 import * as XLSX from 'xlsx';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-user-dashboard',
   templateUrl: './user-dashboard.component.html',

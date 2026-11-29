@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { StatsService } from '../../../../services/stats.service';
 import { AuthService } from '../../../../services/auth.service';
@@ -12,6 +12,7 @@ import * as XLSX from 'xlsx';
 import { CATEGORY_NAMES, COURSE_CATEGORIES } from '../../../../shared/categories';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-admin-dashboard',
   templateUrl: './admin-dashboard.component.html',

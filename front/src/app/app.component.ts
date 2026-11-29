@@ -1,4 +1,4 @@
-import { Component, NgZone, inject, ɵZONELESS_ENABLED, ɵPROVIDED_NG_ZONE, ApplicationRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { Router, NavigationCancel, NavigationEnd } from '@angular/router';
 import { Location, LocationStrategy, PathLocationStrategy } from '@angular/common';
 import { filter } from 'rxjs/operators';
@@ -9,6 +9,7 @@ import { AuthService } from './services/auth.service';
 declare let $: any;
 
     @Component({
+        changeDetection: ChangeDetectionStrategy.Eager,
         standalone: false,
         selector: 'app-root',
         templateUrl: './app.component.html',
@@ -32,20 +33,6 @@ declare let $: any;
         private socketService: SocketService,
         private authService: AuthService
     ) {
-        const z = inject(NgZone) as any;
-        (window as any).__cdProbe = {
-            zoneless: inject(ɵZONELESS_ENABLED),
-            providedZone: inject(ɵPROVIDED_NG_ZONE),
-            appRef: !!inject(ApplicationRef)
-        };
-        (window as any).__appRef = inject(ApplicationRef);
-        (window as any).__zoneRef = z;
-        (window as any).__zoneprobe = {
-            ctor: z.constructor.name,
-            inZone: NgZone.isInAngularZone(),
-            isStable: z.isStable,
-            hasPendingMicro: z.hasPendingMicrotasks
-        };
     }
 
     ngOnInit(): void {

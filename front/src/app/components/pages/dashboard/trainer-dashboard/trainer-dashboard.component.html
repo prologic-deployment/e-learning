@@ -1078,6 +1078,15 @@
               (click)="quizResultsFilter = 'failed'"><i class="bx bx-x-circle"></i> Failed ({{ failedCount }})</button>
           </div>
 
+          <div *ngIf="resetAttemptsMessage" class="alert alert-success py-2 px-3"
+            style="border-radius: 12px; font-size: 13px;">
+            <i class="bx bx-check-circle"></i> {{ resetAttemptsMessage }}
+          </div>
+          <div *ngIf="resetAttemptsError" class="alert alert-danger py-2 px-3"
+            style="border-radius: 12px; font-size: 13px;">
+            <i class="bx bx-error-circle"></i> {{ resetAttemptsError }}
+          </div>
+
           <div *ngIf="filteredQuizResults.length === 0" class="text-center py-5">
             <div style="font-size: 50px;"><i class="bx bx-edit"></i></div>
             <p class="text-muted mt-2">No quiz results found !</p>
@@ -1088,7 +1097,7 @@
               <thead class="table-light">
                 <tr>
                   <th>Student</th><th>Course</th><th>Quiz / Exam</th>
-                  <th>Type</th><th>Score</th><th>Status</th><th>Attempts</th><th>Date</th>
+                  <th>Type</th><th>Score</th><th>Status</th><th>Attempts</th><th>Date</th><th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1147,9 +1156,30 @@
                       {{ result.passed ? 'Passed' : 'Failed' }}
                     </span>
                   </td>
-                  <td><span class="badge bg-secondary">{{ result.attempts }}x</span></td>
+                  <td>
+                    <span class="badge"
+                      [class.bg-danger]="result.blocked"
+                      [class.bg-secondary]="!result.blocked">{{ result.attempts }}/{{ result.maxAttempts || 3 }}</span>
+                    <br *ngIf="result.blocked">
+                    <small *ngIf="result.blocked" class="text-danger fw-bold" style="font-size: 11px;">
+                      <i class="bx bx-block"></i> Blocked
+                    </small>
+                  </td>
                   <td>
                     <small class="text-muted">{{ result.completedAt | date:'dd/MM/yyyy HH:mm' }}</small>
+                  </td>
+                  <td>
+                    <button *ngIf="!result.passed" class="btn btn-sm btn-outline-danger"
+                      style="border-radius: 8px; white-space: nowrap;"
+                      [disabled]="resetAttemptsLoadingKey === resultKey(result)"
+                      (click)="resetAttempts(result)"
+                      title="Give this student a new set of attempts">
+                      <span *ngIf="resetAttemptsLoadingKey === resultKey(result)"
+                        class="spinner-border spinner-border-sm me-1"></span>
+                      <i *ngIf="resetAttemptsLoadingKey !== resultKey(result)" class="bx bx-refresh"></i>
+                      Reset attempts
+                    </button>
+                    <span *ngIf="result.passed" class="text-muted" style="font-size: 12px;">—</span>
                   </td>
                 </tr>
               </tbody>

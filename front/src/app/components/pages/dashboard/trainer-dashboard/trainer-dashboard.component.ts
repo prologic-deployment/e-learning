@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
 import { StatsService } from '../../../../services/stats.service';
@@ -11,6 +11,7 @@ import autoTable from 'jspdf-autotable';
 import { CATEGORY_NAMES } from '../../../../shared/categories';
 
 @Component({
+    changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
   selector: 'app-trainer-dashboard',
   templateUrl: './trainer-dashboard.component.html',
@@ -81,6 +82,11 @@ export class TrainerDashboardComponent implements OnInit {
   quizResults: any[] = [];
   quizResultsLoading = false;
   quizResultsFilter = 'all';
+
+  // ✅ Reset attempts (a learner blocked at maxAttempts -> let them retake)
+  resetAttemptsLoadingKey = '';
+  resetAttemptsMessage = '';
+  resetAttemptsError = '';
 
   // ✅ Quiz 2
   showQuizForm2 = false;
@@ -628,8 +634,9 @@ export class TrainerDashboardComponent implements OnInit {
       next: (data: any) => {
         this.quizResults = data.results || [];
         this.quizResultsLoading = false;
+        this.sync();
       },
-      error: () => { this.quizResultsLoading = false; }
+      error: () => { this.quizResultsLoading = false; this.sync(); }
     });
   }
 
@@ -641,6 +648,50 @@ export class TrainerDashboardComponent implements OnInit {
 
   get passedCount(): number { return this.quizResults.filter(r => r.passed).length; }
   get failedCount(): number { return this.quizResults.filter(r => !r.passed).length; }
+
+  /** Stable row id so only the clicked row shows its spinner */
+  resultKey(result: any): string {
+    return `${result.user?._id || ''}:${result.course?._id || ''}:${result.lessonId || result.quizKey || ''}`;
+  }
+
+  /**
+   * ✅ Gives one learner a fresh set of attempts on one quiz/exam.
+   * The counter lives server-side on the enrollment, so the trainer cannot fix
+   * a "maximum attempts reached" block from the browser — this calls the API
+   * that clears it (course ownership is checked there).
+   */
+  resetAttempts(result: any): void {
+    const name = `${result.user?.firstname || ''} ${result.user?.lastname || ''}`.trim()
+      || result.user?.email || 'this student';
+
+    if (!confirm(`Reset the attempts of ${name} on "${result.lessonTitle}"?\n\nThey will be able to retake it.`)) {
+      return;
+    }
+
+    this.resetAttemptsLoadingKey = this.resultKey(result);
+    this.resetAttemptsMessage = '';
+    this.resetAttemptsError = '';
+
+    this.http.patch(`${this.apiUrl}/quiz/attempts/reset`, {
+      userId: result.user?._id,
+      courseId: result.course?._id,
+      lessonId: result.lessonId || null,
+      quizKey: result.quizKey || 'quiz'
+    }).subscribe({
+      next: () => {
+        this.resetAttemptsLoadingKey = '';
+        this.resetAttemptsMessage =
+          `Attempts reset for ${name} on "${result.lessonTitle}" — they can retake it now.`;
+        this.loadQuizResults();
+        this.sync();
+      },
+      error: (err) => {
+        this.resetAttemptsLoadingKey = '';
+        this.resetAttemptsError = err.error?.message || 'Could not reset these attempts.';
+        this.sync();
+      }
+    });
+  }
 
   // ========== HELPERS ==========
   getDropoutRate(item: any): number {
