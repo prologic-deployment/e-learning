@@ -4,6 +4,7 @@ import { CvService } from '../../../services/cv.service';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-cv-page',
   templateUrl: './cv-page.component.html',
   styleUrls: ['./cv-page.component.scss']

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { OwlOptions } from 'ngx-owl-carousel-o';
 
 @Component({
+    standalone: false,
     selector: 'app-art-classes',
     templateUrl: './art-classes.component.html',
     styleUrls: ['./art-classes.component.scss']

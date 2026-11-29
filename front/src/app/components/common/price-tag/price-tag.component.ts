@@ -9,6 +9,7 @@ import { priceView, formatTnd, PriceView } from '../../../shared/pricing';
  *   <app-price [course]="course" size="lg" [showEnds]="true"></app-price>
  */
 @Component({
+  standalone: false,
   selector: 'app-price',
   template: `
     <span class="pt" [ngClass]="'pt--' + size" *ngIf="v as p">

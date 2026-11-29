@@ -374,16 +374,19 @@
                 <p style="color: #64748b; margin-bottom: 20px;">
                   You have completed all lessons. Take the final exam to get your certificate.
                 </p>
-                <button *ngIf="course.finalExam?.questions?.length > 0"
+                <button *ngIf="hasFinalExam"
                   (click)="openFinalExam()"
+                  [disabled]="finalExamLoadingPaper"
                   style="padding: 14px 32px; border: none; border-radius: 14px;
                     background: linear-gradient(135deg, #10b981, #059669);
                     color: white; font-size: 16px; font-weight: 700; cursor: pointer;
-                    box-shadow: 0 4px 15px rgba(16,185,129,0.4);">
-                  <i class="bx bx-certification"></i> Start Final Exam
+                    box-shadow: 0 4px 15px rgba(16,185,129,0.4);"
+                  [style.opacity]="finalExamLoadingPaper ? '0.7' : '1'">
+                  <i class="bx bx-certification"></i>
+                  {{ finalExamLoadingPaper ? 'Loading exam…' : 'Start Final Exam' }}
                 </button>
-                <p *ngIf="hasFinalExam && !course.finalExam?.questions?.length" style="color: #64748b;">
-                  Reload the page to load the final exam.
+                <p *ngIf="finalExamError" class="alert alert-danger" style="border-radius: 10px;">
+                  {{ finalExamError }}
                 </p>
                 <div *ngIf="!hasFinalExam">
                   <p style="color: #64748b;">No final exam for this course.</p>
@@ -449,7 +452,18 @@
                 </div>
 
                 <div *ngIf="!finalExamSubmitted">
-                  <div *ngFor="let q of course.finalExam.questions; let qi = index" class="mb-4">
+                  <div *ngIf="finalExamLoadingPaper" class="text-center py-4" style="color: #64748b;">
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    Loading the final exam…
+                  </div>
+                  <div *ngIf="!finalExamLoadingPaper && !course.finalExam?.questions?.length">
+                    <button (click)="openFinalExam()"
+                      style="padding: 10px 24px; border: none; border-radius: 12px;
+                        background: #0B0D12; color: white; font-weight: 600; cursor: pointer;">
+                      <i class="bx bx-refresh"></i> Try again
+                    </button>
+                  </div>
+                  <div *ngFor="let q of course.finalExam?.questions || []; let qi = index" class="mb-4">
                     <p style="font-weight: 700; color: #0f172a; margin-bottom: 12px;">
                       {{ qi + 1 }}. {{ q.texte }}
                     </p>
@@ -476,7 +490,8 @@
                       </div>
                     </div>
                   </div>
-                  <button (click)="submitFinalExam()" [disabled]="finalExamLoading"
+                  <button *ngIf="course.finalExam?.questions?.length"
+                    (click)="submitFinalExam()" [disabled]="finalExamLoading"
                     style="width: 100%; padding: 13px; border: none; border-radius: 12px;
                       background: linear-gradient(135deg, #10b981, #059669);
                       color: white; font-size: 15px; font-weight: 700; cursor: pointer;"

@@ -6,6 +6,7 @@ import { formatTnd } from '../../../shared/pricing';
 import { categoryColor, categoryIcon } from '../../../shared/categories';
 
 @Component({
+  standalone: false,
   selector: 'app-cart-page',
   templateUrl: './cart-page.component.html',
   styleUrls: ['./cart-page.component.scss']

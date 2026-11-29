@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+    standalone: false,
     selector: 'app-video',
     templateUrl: './video.component.html',
     styleUrls: ['./video.component.scss']

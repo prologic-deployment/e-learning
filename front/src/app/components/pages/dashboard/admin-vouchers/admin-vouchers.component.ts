@@ -18,6 +18,7 @@ const emptyForm = () => ({
 
 /** Admin — vouchers (codes) and course promotions (old price → new price) */
 @Component({
+  standalone: false,
   selector: 'app-admin-vouchers',
   templateUrl: './admin-vouchers.component.html',
   styleUrls: ['./admin-vouchers.component.scss']

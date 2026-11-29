@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { OwlOptions } from 'ngx-owl-carousel-o';
 
 @Component({
+    standalone: false,
     selector: 'app-about-us-page',
     templateUrl: './about-us-page.component.html',
     styleUrls: ['./about-us-page.component.scss']

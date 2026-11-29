@@ -188,6 +188,9 @@ exports.getCourseFacets = async (req, res) => {
 exports.getCourseById = async (req, res) => {
   try {
     const course = await Course.findById(req.params.id)
+      // ✅ The answer key is needed by the course owner/admin to edit the exam;
+      // strip() below removes it for everyone else.
+      .select("+finalExam.questions.correctAnswer")
       .populate("trainer", "firstname lastname") // ✅ never expose trainer email
       // ✅ Public curriculum outline only — titles/type/order, never content or quizzes
       .populate({ path: "lessons", select: "title contentType order isFree", options: { sort: { order: 1 } } });

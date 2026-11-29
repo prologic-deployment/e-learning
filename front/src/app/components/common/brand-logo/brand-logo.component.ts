@@ -11,6 +11,7 @@ import { Component, Input } from '@angular/core';
  *   <app-brand-logo theme="dark"></app-brand-logo>    for dark backgrounds
  */
 @Component({
+  standalone: false,
   selector: 'app-brand-logo',
   template: `
     <img class="brand" [src]="src" [style.height.px]="height" [attr.alt]="alt">

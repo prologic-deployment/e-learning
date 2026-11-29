@@ -27,6 +27,7 @@ interface Facets {
  * menu deep-links land on the same state as clicks on this page.
  */
 @Component({
+  standalone: false,
   selector: 'app-courses-basic-grid-page',
   templateUrl: './courses-basic-grid-page.component.html',
   styleUrls: ['./courses-basic-grid-page.component.scss']

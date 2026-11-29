@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
 import { StatsService } from '../../../../services/stats.service';
@@ -11,6 +11,7 @@ import autoTable from 'jspdf-autotable';
 import { CATEGORY_NAMES } from '../../../../shared/categories';
 
 @Component({
+  standalone: false,
   selector: 'app-trainer-dashboard',
   templateUrl: './trainer-dashboard.component.html',
   styleUrls: ['./trainer-dashboard.component.scss']
@@ -66,11 +67,15 @@ export class TrainerDashboardComponent implements OnInit {
   showFinalExamForm = false;
   newFinalExam = {
     noteMinimale: 70,
+    maxAttempts: 3,
     questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
   };
   finalExamLoading = false;
   finalExamSuccess = '';
   finalExamError = '';
+  /** Final exam already saved on this course (null = none yet) */
+  finalExamSummary: any = null;
+  finalExamSummaryLoading = false;
 
   // ✅ Quiz Results
   quizResults: any[] = [];
@@ -111,8 +116,19 @@ export class TrainerDashboardComponent implements OnInit {
     private statsService: StatsService,
     private courseService: CourseService,
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  /**
+   * ✅ Angular 22 uses OnPush by default and the app runs zoneless, so a view
+   * is NOT repainted when an HTTP response lands. Every async handler of this
+   * dashboard therefore repaints explicitly — otherwise the course list and
+   * the saved final exam stay invisible (stuck spinner) until the next click.
+   */
+  private sync(): void {
+    try { this.cdr.detectChanges(); } catch { /* view already destroyed */ }
+  }
 
   ngOnInit(): void {
     this.currentUser = this.authService.getCurrentUser();
@@ -134,8 +150,8 @@ export class TrainerDashboardComponent implements OnInit {
   loadStats(): void {
     this.statsLoading = true;
     this.statsService.getTrainerStats().subscribe({
-      next: (data) => { this.stats = data; this.statsLoading = false; },
-      error: (err) => { this.statsError = err.error?.message || 'Error'; this.statsLoading = false; }
+      next: (data) => { this.stats = data; this.statsLoading = false; this.sync(); },
+      error: (err) => { this.statsError = err.error?.message || 'Error'; this.statsLoading = false; this.sync(); }
     });
   }
 
@@ -146,6 +162,7 @@ export class TrainerDashboardComponent implements OnInit {
       next: (data: any) => {
         this.allCourses = data.courses || data || [];
         this.allCoursesLoading = false;
+        this.sync();
       },
       error: () => {
         // fallback : charger tous les cours
@@ -153,8 +170,9 @@ export class TrainerDashboardComponent implements OnInit {
           next: (data: any) => {
             this.allCourses = data.courses || [];
             this.allCoursesLoading = false;
+            this.sync();
           },
-          error: () => { this.allCoursesLoading = false; }
+          error: () => { this.allCoursesLoading = false; this.sync(); }
         });
       }
     });
@@ -186,6 +204,7 @@ export class TrainerDashboardComponent implements OnInit {
     this.bgImageFile = null;
     this.bgImagePreview = course.bgImage ? this.bgUrl(course.bgImage) : null;
     this.loadLessons(course._id);
+    this.loadFinalExam(course._id);
     this.setTab('create');
   }
 
@@ -218,11 +237,14 @@ export class TrainerDashboardComponent implements OnInit {
         this.createdCourse = data.course || { ...this.createdCourse, ...this.newCourse };
         this.bgImageFile = null;
         if (data.course?.bgImage) this.bgImagePreview = this.bgUrl(data.course.bgImage);
+        this.loadFinalExam(this.createdCourse._id);
+        this.sync();
         setTimeout(() => this.createCourseSuccess = '', 3000);
       },
       error: (err) => {
         this.createCourseLoading = false;
         this.createCourseError = err.error?.message || 'Error updating course';
+        this.sync();
       }
     });
   }
@@ -350,13 +372,16 @@ export class TrainerDashboardComponent implements OnInit {
         this.createCourseLoading = false;
         this.createCourseSuccess = 'Course created ! Now add lessons ';
         this.createdCourse = data.course;
+        this.finalExamSummary = null;
         this.bgImageFile = null;
         if (data.course?.bgImage) this.bgImagePreview = this.bgUrl(data.course.bgImage);
         this.loadLessons(data.course._id);
+        this.sync();
       },
       error: (err) => {
         this.createCourseLoading = false;
         this.createCourseError = err.error?.message || 'Error creating course';
+        this.sync();
       }
     });
   }
@@ -364,7 +389,7 @@ export class TrainerDashboardComponent implements OnInit {
   // ========== LESSONS ==========
   loadLessons(courseId: string): void {
     this.http.get(`${this.apiUrl}/lessons/course/${courseId}`).subscribe({
-      next: (data: any) => { this.lessons = data; },
+      next: (data: any) => { this.lessons = data; this.sync(); },
       error: () => {}
     });
   }
@@ -487,6 +512,7 @@ export class TrainerDashboardComponent implements OnInit {
     this.showQuizForm = false;
     this.newFinalExam = {
       noteMinimale: 70,
+      maxAttempts: Number(this.finalExamSummary?.maxAttempts) || 3,
       questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
     };
     this.finalExamSuccess = '';
@@ -497,24 +523,62 @@ export class TrainerDashboardComponent implements OnInit {
   editFinalExam(): void {
     this.showFinalExamForm = true;
     this.showQuizForm = false;
+    this.finalExamSuccess = '';
+    this.finalExamError = '';
+
+    // Already loaded: prefill straight away so the form always mirrors the
+    // saved exam (questions, options, answer key and pass mark).
+    if (this.finalExamSummary?.questions?.length) {
+      this.applyExamToForm(this.finalExamSummary);
+      return;
+    }
+
     this.http.get(`${this.apiUrl}/courses/${this.createdCourse._id}`).subscribe({
       next: (data: any) => {
         const exam = data.course?.finalExam || data.finalExam;
         if (exam?.questions?.length > 0) {
-          this.newFinalExam = {
-            noteMinimale: exam.noteMinimale || 70,
-            questions: exam.questions.map((q: any) => ({
-              texte: q.texte,
-              options: [...q.options],
-              correctAnswer: q.correctAnswer
-            }))
-          };
+          this.finalExamSummary = exam;
+          this.applyExamToForm(exam);
+        } else {
+          this.finalExamSummary = null;
+          this.openFinalExamForm();
         }
+        this.sync();
       },
-      error: () => {}
+      error: (err) => {
+        this.finalExamError = err.error?.message || 'Could not load the final exam';
+        this.sync();
+      }
     });
-    this.finalExamSuccess = '';
-    this.finalExamError = '';
+  }
+
+  /** Load the saved final exam of a course (questions + answer key) */
+  loadFinalExam(courseId: string): void {
+    this.finalExamSummaryLoading = true;
+    this.http.get(`${this.apiUrl}/courses/${courseId}`).subscribe({
+      next: (data: any) => {
+        const exam = data.course?.finalExam || data.finalExam;
+        this.finalExamSummary = exam?.questions?.length > 0 ? exam : null;
+        if (this.createdCourse) this.createdCourse.finalExam = this.finalExamSummary;
+        this.finalExamSummaryLoading = false;
+        this.sync();
+      },
+      error: () => { this.finalExamSummaryLoading = false; this.sync(); }
+    });
+  }
+
+  /** Prefill the edit form with an existing exam (keeps the answer key) */
+  private applyExamToForm(exam: any): void {
+    this.newFinalExam = {
+      noteMinimale: exam.noteMinimale || 70,
+      maxAttempts: Number(exam.maxAttempts) || 3,
+      questions: exam.questions.map((q: any) => ({
+        texte: q.texte,
+        options: [...q.options],
+        correctAnswer: Number(q.correctAnswer) || 0
+      }))
+    };
+    this.sync();
   }
 
   addFinalExamQuestion(): void {
@@ -540,13 +604,19 @@ export class TrainerDashboardComponent implements OnInit {
         this.showFinalExamForm = false;
         this.newFinalExam = {
           noteMinimale: 70,
+          maxAttempts: 3,
           questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
         };
+        // Reload the saved exam so the card below the form shows the new
+        // questions, answer key and pass mark straight away.
+        this.loadFinalExam(this.createdCourse._id);
+        this.sync();
         setTimeout(() => this.finalExamSuccess = '', 3000);
       },
       error: (err) => {
         this.finalExamLoading = false;
         this.finalExamError = err.error?.message || 'Error saving final exam';
+        this.sync();
       }
     });
   }

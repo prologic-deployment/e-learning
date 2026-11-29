@@ -73,6 +73,7 @@ const ROLE_MENUS: { [role: string]: { title: string; items: MenuItem[] }[] } = {
 };
 
 @Component({
+  standalone: false,
   selector: 'app-navbar',
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.scss']
@@ -238,7 +239,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/profile-authentication']);
   }
 
-  @HostListener('window:scroll', ['$event'])
+  @HostListener('window:scroll')
   checkScroll() {
     const scrollPosition = window.pageYOffset ||
       document.documentElement.scrollTop ||

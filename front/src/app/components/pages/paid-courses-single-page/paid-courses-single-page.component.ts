@@ -7,6 +7,7 @@ import { CartService } from '../../../services/cart.service';
 import { categoryColor, categoryIcon } from '../../../shared/categories';
 
 @Component({
+  standalone: false,
   selector: 'app-paid-courses-single-page',
   templateUrl: './paid-courses-single-page.component.html',
   styleUrls: ['./paid-courses-single-page.component.scss']

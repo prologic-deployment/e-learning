@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { StatsService } from '../../../../services/stats.service';
 import { AuthService } from '../../../../services/auth.service';
@@ -12,6 +12,7 @@ import * as XLSX from 'xlsx';
 import { CATEGORY_NAMES, COURSE_CATEGORIES } from '../../../../shared/categories';
 
 @Component({
+  standalone: false,
   selector: 'app-admin-dashboard',
   templateUrl: './admin-dashboard.component.html',
   styleUrls: ['./admin-dashboard.component.scss']
@@ -124,6 +125,7 @@ export class AdminDashboardComponent implements OnInit {
   showFinalExamForm = false;
   newFinalExam = {
     noteMinimale: 70,
+    maxAttempts: 3,
     questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
   };
   finalExamLoading = false;
@@ -170,8 +172,14 @@ export class AdminDashboardComponent implements OnInit {
     private userService: UserService,
     private router: Router,
     private http: HttpClient,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
   ) {}
+
+  /** ✅ Angular 22 is OnPush + zoneless: repaint after async responses */
+  private sync(): void {
+    try { this.cdr.detectChanges(); } catch { /* view already destroyed */ }
+  }
 
   ngOnInit(): void {
     this.currentUser = this.authService.getCurrentUser();
@@ -242,6 +250,7 @@ export class AdminDashboardComponent implements OnInit {
     this.finalExamError = '';
     this.newFinalExam = {
       noteMinimale: 70,
+      maxAttempts: 3,
       questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
     };
     this.showCustomCategory = false;
@@ -329,16 +338,16 @@ export class AdminDashboardComponent implements OnInit {
     this.coursesLoading = true;
     this.coursesError = '';
     this.courseService.getManagedCourses().subscribe({
-      next: (data) => { this.courses = data.courses; this.coursesLoading = false; },
-      error: (err) => { this.coursesError = err.error?.message || 'Error'; this.coursesLoading = false; }
+      next: (data) => { this.courses = data.courses; this.coursesLoading = false; this.sync(); },
+      error: (err) => { this.coursesError = err.error?.message || 'Error'; this.coursesLoading = false; this.sync(); }
     });
   }
 
   searchCourses(): void {
     this.coursesLoading = true;
     this.courseService.getManagedCourses(this.searchQuery).subscribe({
-      next: (data) => { this.courses = data.courses; this.coursesLoading = false; },
-      error: (err) => { this.coursesError = err.error?.message || 'Error'; this.coursesLoading = false; }
+      next: (data) => { this.courses = data.courses; this.coursesLoading = false; this.sync(); },
+      error: (err) => { this.coursesError = err.error?.message || 'Error'; this.coursesLoading = false; this.sync(); }
     });
   }
 
@@ -432,7 +441,7 @@ export class AdminDashboardComponent implements OnInit {
 
   loadLessons(courseId: string): void {
     this.http.get(`${this.apiUrl}/lessons/course/${courseId}`).subscribe({
-      next: (data: any) => { this.lessons = data; },
+      next: (data: any) => { this.lessons = data; this.sync(); },
       error: () => {}
     });
   }
@@ -594,6 +603,7 @@ export class AdminDashboardComponent implements OnInit {
     this.showQuizForm2 = false;
     this.newFinalExam = {
       noteMinimale: 70,
+      maxAttempts: Number(this.newFinalExam?.maxAttempts) || 3,
       questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
     };
     this.finalExamSuccess = '';
@@ -633,13 +643,16 @@ export class AdminDashboardComponent implements OnInit {
         this.showFinalExamForm = false;
         this.newFinalExam = {
           noteMinimale: 70,
+          maxAttempts: 3,
           questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
         };
+        this.sync();
         setTimeout(() => this.finalExamSuccess = '', 3000);
       },
       error: (err) => {
         this.finalExamLoading = false;
         this.finalExamError = err.error?.message || 'Error saving final exam';
+        this.sync();
       }
     });
   }
@@ -911,9 +924,10 @@ export class AdminDashboardComponent implements OnInit {
     this.http.get(`${this.apiUrl}/courses/${this.createdCourse._id}`).subscribe({
       next: (data: any) => {
         const exam = data.course?.finalExam || data.finalExam;
-        if (exam) {
+        if (exam?.questions?.length) {
           this.newFinalExam = {
             noteMinimale: exam.noteMinimale || 70,
+            maxAttempts: Number(exam.maxAttempts) || 3,
             questions: exam.questions.map((q: any) => ({
               texte: q.texte,
               options: [...q.options],
@@ -921,8 +935,9 @@ export class AdminDashboardComponent implements OnInit {
             }))
           };
         }
+        this.sync();
       },
-      error: () => {}
+      error: () => { this.sync(); }
     });
     this.finalExamSuccess = '';
     this.finalExamError = '';

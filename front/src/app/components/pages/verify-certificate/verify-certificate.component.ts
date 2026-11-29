@@ -9,6 +9,7 @@ import { environment } from '../../../../environments/environment';
  * certificate (/verify/<serial>), or used manually from /verify.
  */
 @Component({
+  standalone: false,
   selector: 'app-verify-certificate',
   templateUrl: './verify-certificate.component.html',
   styleUrls: ['./verify-certificate.component.scss']

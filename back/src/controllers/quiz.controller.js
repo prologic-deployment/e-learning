@@ -167,7 +167,9 @@ exports.addFinalExam = async (req, res) => {
     course.finalExam = {
       questions: normalizeQuestions(questions),
       noteMinimale: noteMinimale || 70,
-      maxAttempts: Math.max(1, Number(maxAttempts) || 3)
+      // ✅ Editing an exam must not silently reset its attempt limit when the
+      // form does not send one back.
+      maxAttempts: Math.max(1, Number(maxAttempts) || Number(course.finalExam?.maxAttempts) || 3)
     };
     await course.save();
     await invalidateCache(`cache:GET:/api/courses/${course._id}:*`);
@@ -350,6 +352,29 @@ exports.submitLessonQuiz2 = async (req, res) => {
       });
     }
 
+    // ✅ SAME RULE AS QUIZ 1: the final-exam gate and the certificate rule both
+    // count a quiz2-bearing lesson as pending until it is listed in
+    // lessonsCompleted. This branch used to skip that, so a learner who passed
+    // "Quiz 2" could never unlock the final exam nor earn the certificate.
+    if (passed) {
+      const alreadyCompleted = (enrollment.lessonsCompleted || [])
+        .map(l => l.toString())
+        .includes(lessonId.toString());
+
+      if (!alreadyCompleted) {
+        enrollment.lessonsCompleted.push(lessonId);
+      }
+
+      const totalLessons = await Lesson.countDocuments({ course: lesson.course });
+      if (totalLessons > 0) {
+        enrollment.progress = Math.round(
+          (enrollment.lessonsCompleted.length / totalLessons) * 100
+        );
+      }
+
+      checkQuizBadges(req.user._id, score).catch(console.error);
+    }
+
     await enrollment.save();
 
     // ✅ Course finished (all quiz lessons passed + final exam if any)
@@ -371,6 +396,48 @@ exports.submitLessonQuiz2 = async (req, res) => {
     });
   } catch (error) {
     console.error('submitLessonQuiz2 error:', error.message);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// ============================================================
+// FINAL EXAM PAPER — enrolled learners, course owner and admin
+// The learner-facing course sheet can be cached, so the viewer fetches the
+// exam paper from here when it needs it. Never includes the answer key.
+// ============================================================
+
+exports.getFinalExam = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.courseId).select("title trainer finalExam");
+    if (!course || !course.finalExam || !course.finalExam.questions?.length) {
+      return res.status(404).json({ success: false, message: "Final exam not found" });
+    }
+
+    const userRole = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
+    const isOwnerOrAdmin = userRole === "admin" ||
+      course.trainer.toString() === req.user._id.toString();
+
+    if (!isOwnerOrAdmin) {
+      const enrolled = await Enrollment.exists({ user: req.user._id, course: course._id });
+      if (!enrolled) {
+        return res.status(403).json({ success: false, message: "Enroll in this course to access its final exam." });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      courseId: course._id,
+      noteMinimale: course.finalExam.noteMinimale || 70,
+      maxAttempts: course.finalExam.maxAttempts || 3,
+      // correctAnswer is select:false in the schema, so it is never read here.
+      questions: course.finalExam.questions.map(q => ({
+        texte: q.texte,
+        options: q.options,
+        points: q.points
+      }))
+    });
+  } catch (error) {
+    console.error('getFinalExam error:', error.message);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -407,7 +474,9 @@ exports.submitFinalExam = async (req, res) => {
       l => (l.quiz?.questions?.length || 0) > 0 || (l.quiz2?.questions?.length || 0) > 0
     );
     const missing = requiredLessons.filter(l => !completedIds.includes(l._id.toString()));
-    if (requiredLessons.length === 0 || missing.length > 0) {
+    // A course whose lessons carry no quiz has nothing left to gate on — the
+    // exam itself is then the only requirement.
+    if (missing.length > 0) {
       return res.status(403).json({
         success: false,
         message: "Complete all lesson quizzes before taking the final exam."

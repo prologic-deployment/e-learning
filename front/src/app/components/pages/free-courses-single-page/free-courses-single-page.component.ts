@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 @Component({
+    standalone: false,
     selector: 'app-free-courses-single-page',
     templateUrl: './free-courses-single-page.component.html',
     styleUrls: ['./free-courses-single-page.component.scss']

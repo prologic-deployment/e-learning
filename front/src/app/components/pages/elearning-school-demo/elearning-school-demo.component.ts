@@ -5,6 +5,7 @@ import { AuthService } from '../../../services/auth.service';
 import { categoryColor, categoryIcon } from '../../../shared/categories';
 
 @Component({
+  standalone: false,
   selector: 'app-elearning-school-demo',
   templateUrl: './elearning-school-demo.component.html',
   styleUrls: ['./elearning-school-demo.component.scss']

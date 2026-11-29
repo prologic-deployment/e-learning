@@ -470,7 +470,7 @@
                 </span>
               </button>
               <button class="btn btn-outline-secondary btn-sm" style="border-radius: 8px;"
-                (click)="createdCourse = null; createCourseSuccess = ''">← New Course</button>
+                (click)="createdCourse = null; createCourseSuccess = ''; finalExamSummary = null">← New Course</button>
             </div>
           </div>
         </div>
@@ -884,7 +884,33 @@
 
           <div *ngIf="finalExamError" class="alert alert-danger">{{ finalExamError }}</div>
 
-          <div *ngIf="!showFinalExamForm" class="text-center py-4"
+          <div *ngIf="!showFinalExamForm && finalExamSummaryLoading" class="text-center py-4"
+            style="color: #64748b;">
+            <span class="spinner-border spinner-border-sm me-2"></span> Loading the final exam…
+          </div>
+
+          <!-- ✅ Existing exam: shown so the trainer can review it before editing -->
+          <div *ngIf="!showFinalExamForm && !finalExamSummaryLoading && finalExamSummary"
+            style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px;">
+            <div class="d-flex flex-wrap gap-3 mb-3" style="font-size: 13px; color: #15803d; font-weight: 600;">
+              <span><i class="bx bx-list-check"></i> {{ finalExamSummary.questions.length }} question(s)</span>
+              <span><i class="bx bx-target-lock"></i> Pass mark {{ finalExamSummary.noteMinimale || 70 }}%</span>
+              <span><i class="bx bx-refresh"></i> {{ finalExamSummary.maxAttempts || 3 }} attempt(s)</span>
+            </div>
+            <ol class="mb-0 ps-3" style="font-size: 13px; color: #334155;">
+              <li *ngFor="let q of finalExamSummary.questions" class="mb-2">
+                {{ q.texte }}
+                <div style="font-size: 12px; color: #15803d; font-weight: 600;">
+                  <i class="bx bx-check-circle"></i> {{ q.options[q.correctAnswer] }}
+                </div>
+              </li>
+            </ol>
+            <small class="text-muted d-block mt-2" style="font-size: 11px;">
+              <i class="bx bx-pencil"></i> Click Edit to change the questions, the answer key or the pass mark.
+            </small>
+          </div>
+
+          <div *ngIf="!showFinalExamForm && !finalExamSummaryLoading && !finalExamSummary" class="text-center py-4"
             style="background: #f8f9fa; border-radius: 12px; border: 2px dashed #dee2e6;">
             <div style="font-size: 35px;"><i class="bx bx-certification"></i></div>
             <p class="text-muted mt-2 mb-0">No final exam yet — click Add to create one !</p>

@@ -19,6 +19,7 @@ export const TEST_CARDS = [
 ];
 
 @Component({
+  standalone: false,
   selector: 'app-checkout-page',
   templateUrl: './checkout-page.component.html',
   styleUrls: ['./checkout-page.component.scss']

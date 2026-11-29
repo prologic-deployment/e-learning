@@ -3,6 +3,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-profile-authentication-page',
   templateUrl: './profile-authentication-page.component.html',
   styleUrls: ['./profile-authentication-page.component.scss']

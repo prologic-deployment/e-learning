@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { OwlOptions } from 'ngx-owl-carousel-o';
 
 @Component({
+    standalone: false,
     selector: 'app-animation-text',
     templateUrl: './animation-text.component.html',
     styleUrls: ['./animation-text.component.scss']

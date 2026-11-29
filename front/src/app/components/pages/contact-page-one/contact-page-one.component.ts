@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
+  standalone: false,
   selector: 'app-contact-page-one',
   templateUrl: './contact-page-one.component.html'
 })

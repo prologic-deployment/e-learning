@@ -8,6 +8,7 @@ const {
   submitLessonQuiz,
   addFinalExam,
   submitFinalExam,
+  getFinalExam,
   submitLessonQuiz2,
   getAllQuizResults,
   deleteQuizFromLesson,
@@ -22,6 +23,8 @@ router.post("/lesson/:lessonId", protect, authorize("trainer", "admin"), addQuiz
 router.post("/lesson/:lessonId/quiz2", protect, authorize("trainer", "admin"), addQuiz2ToLesson);
 router.post("/lesson/:lessonId/submit", protect, aiLimiter, submitLessonQuiz);
 router.post("/lesson/:lessonId/submit/quiz2", protect, aiLimiter, submitLessonQuiz2);
+// ✅ Exam paper for the course viewer (enrolled learners, owner, admin)
+router.get("/final/:courseId", protect, getFinalExam);
 router.post("/final/:courseId/submit", protect, aiLimiter, submitFinalExam);
 // ✅ MISSING ROUTE FIX: trainer & admin dashboards call POST /quiz/final/:courseId
 // to create/save the final exam — previously only the submit route existed,

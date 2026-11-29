@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Component({
+    standalone: false,
     selector: 'app-partner',
     templateUrl: './partner.component.html',
     styleUrls: ['./partner.component.scss']

@@ -6,6 +6,7 @@ import { environment } from '../../../../../environments/environment';
 interface HeroStat { value: string; label: string; }
 
 @Component({
+  standalone: false,
   selector: 'app-esd-banner',
   templateUrl: './esd-banner.component.html',
   styleUrls: ['./esd-banner.component.scss']

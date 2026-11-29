@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
+  standalone: false,
   selector: 'app-course-viewer',
   templateUrl: './course-viewer.component.html',
   styleUrls: ['./course-viewer.component.scss']
@@ -52,6 +53,7 @@ export class CourseViewerComponent implements OnInit {
   finalExamScore = 0;
   finalExamPassed = false;
   finalExamLoading = false;
+  finalExamLoadingPaper = false;
   finalExamError = '';
   allLessonsCompleted = false;
   courseCompleted = false;
@@ -290,14 +292,40 @@ export class CourseViewerComponent implements OnInit {
 
   // ========== FINAL EXAM ==========
   openFinalExam(): void {
-    if (!this.course?.finalExam?.questions?.length) return;
+    if (!this.course?._id) return;
     this.showFinalExam = true;
+    this.showQuiz = false;
     this.finalExamSubmitted = false;
     this.finalExamScore = 0;
     this.finalExamPassed = false;
     this.finalExamError = '';
+    this.finalExamAnswers = [];
+
+    // ✅ The course sheet can be cached (or fetched before the exam existed),
+    // so always ask the API for the current exam paper. The embedded copy is
+    // only a fallback when that request fails.
+    this.finalExamLoadingPaper = true;
+    this.http.get(`${this.apiUrl}/quiz/final/${this.course._id}`).subscribe({
+      next: (res: any) => {
+        this.finalExamLoadingPaper = false;
+        this.course.finalExam = res;
+        this.initFinalExamAnswers();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.finalExamLoadingPaper = false;
+        if (this.course.finalExam?.questions?.length) {
+          this.initFinalExamAnswers();
+        } else {
+          this.finalExamError = err.error?.message || 'Could not load the final exam. Please try again.';
+        }
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  private initFinalExamAnswers(): void {
     this.finalExamAnswers = new Array(this.course.finalExam.questions.length).fill(-1);
-    this.showQuiz = false;
   }
 
   submitFinalExam(): void {
@@ -471,7 +499,36 @@ export class CourseViewerComponent implements OnInit {
     const required = this.lessons.filter(l => this.requiresQuiz(l));
     this.allLessonsCompleted = required.length > 0 &&
       required.every(l => this.completedLessons.includes(l._id));
+
+    // ✅ The course sheet is loaded once, and an instructor may publish the
+    // final exam afterwards. Ask the API as soon as the lessons are finished
+    // so the exam unlocks without a page reload (the page used to keep saying
+    // "No final exam for this course").
+    if (this.allLessonsCompleted && !this.courseCompleted && !this.hasFinalExam) {
+      this.refreshFinalExamAccess();
+    }
+
     this.cdr.detectChanges();
+  }
+
+  /** Ask the API whether this course now has a final exam, and keep the paper */
+  private refreshFinalExamAccess(): void {
+    if (!this.course?._id || this.finalExamLoadingPaper) return;
+    const courseId = this.course._id;
+    this.finalExamLoadingPaper = true;
+    this.http.get(`${this.apiUrl}/quiz/final/${courseId}`).subscribe({
+      next: (res: any) => {
+        this.finalExamLoadingPaper = false;
+        if (this.course?._id !== courseId) return;
+        this.course.finalExam = res;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        // 404 = the course has no final exam yet: nothing to unlock
+        this.finalExamLoadingPaper = false;
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   get hasFinalExam(): boolean {

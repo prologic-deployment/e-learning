@@ -8,6 +8,7 @@ import { Subscription } from 'rxjs';
 import * as XLSX from 'xlsx';
 
 @Component({
+  standalone: false,
   selector: 'app-user-dashboard',
   templateUrl: './user-dashboard.component.html',
   styleUrls: ['./user-dashboard.component.scss']

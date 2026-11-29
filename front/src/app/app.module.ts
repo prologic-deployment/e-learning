@@ -54,7 +54,7 @@ import { CheckoutPageComponent } from './components/pages/checkout-page/checkout
 import { PriceTagComponent } from './components/common/price-tag/price-tag.component';
 import { AdminVouchersComponent } from './components/pages/dashboard/admin-vouchers/admin-vouchers.component';
 import { ResetPasswordComponent } from './components/pages/reset-password/reset-password.component';
-import { NgModule, CUSTOM_ELEMENTS_SCHEMA, APP_INITIALIZER } from '@angular/core';
+import { NgModule, CUSTOM_ELEMENTS_SCHEMA, APP_INITIALIZER, provideZoneChangeDetection } from '@angular/core';
 import { CategoryService } from './services/category.service';
 import { RoleGuard } from './guards/role.guard';
 import { ChatbotComponent } from './components/common/chatbot/chatbot.component';
@@ -133,6 +133,10 @@ import { NotFoundPageComponent } from './components/pages/not-found-page/not-fou
         HttpClientModule 
     ],
     providers: [
+        // ✅ Angular 22 bootstraps zoneless by default; this NgModule app relies
+        // on zone.js (loaded in angular.json polyfills) so async HTTP responses
+        // refresh the views the way they always did.
+        provideZoneChangeDetection({ eventCoalescing: true }),
         RoleGuard,
         SocketService,
         {

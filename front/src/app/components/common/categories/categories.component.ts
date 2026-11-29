@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { COURSE_CATEGORIES } from '../../../shared/categories';
 
 @Component({
+    standalone: false,
     selector: 'app-categories',
     templateUrl: './categories.component.html',
     styleUrls: ['./categories.component.scss']
