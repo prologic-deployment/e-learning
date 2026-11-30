@@ -31,7 +31,9 @@ exports.createCourse = async (req, res) => {
       title,
       description,
       tags: tags ? tags.split(",") : [],
-      price: price || 0,
+      // ✅ PRICE POLICY: a trainer never sets the price — it stays 0 until the
+      // admin fixes it while approving the course. Only an admin sets it here.
+      price: userRole === "admin" ? Math.max(0, Number(price) || 0) : 0,
       category: category || '',
       subCategory: subCategory || '',
       bgImage,
@@ -191,7 +193,7 @@ exports.getCourseById = async (req, res) => {
       // ✅ The answer key is needed by the course owner/admin to edit the exam;
       // strip() below removes it for everyone else.
       .select("+finalExam.questions.correctAnswer")
-      .populate("trainer", "firstname lastname") // ✅ never expose trainer email
+      .populate("trainer", "firstname lastname avatar") // ✅ never expose trainer email
       // ✅ Public curriculum outline only — titles/type/order, never content or quizzes
       .populate({ path: "lessons", select: "title contentType order isFree", options: { sort: { order: 1 } } });
 
@@ -300,14 +302,22 @@ exports.updateCourse = async (req, res) => {
     if (title) course.title = title;
     if (description) course.description = description;
     if (tags) course.tags = typeof tags === 'string' ? tags.split(",") : tags;
-    if (price !== undefined) course.price = price;
+    // ✅ PRICE POLICY: only an admin may change the price (on approval or later).
+    // A trainer's edit ignores any price sent along.
+    if (price !== undefined && price !== "" && userRole === "admin") {
+      const nextPrice = Number(price);
+      if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+        return res.status(400).json({ message: "Price must be a positive number (0 = free)" });
+      }
+      course.price = nextPrice;
+    }
     if (category) course.category = category;
     if (subCategory !== undefined) course.subCategory = subCategory;
     // ✅ Trainer replaced the course cover image
     if (req.file) course.bgImage = coverUrl(req.file);
-    // ✅ Only admins flip approval, and non-admin price changes require re-approval
+    // ✅ Only admins flip approval, and other non-admin edits require re-approval
     if (isApproved !== undefined && userRole === "admin") course.isApproved = isApproved;
-    if (userRole !== "admin" && (title || description || tags || price !== undefined || category || req.file)) {
+    if (userRole !== "admin" && (title || description || tags || category || req.file)) {
       course.isApproved = false;
     }
 
@@ -376,6 +386,16 @@ exports.approveCourse = async (req, res) => {
 
     const course = await Course.findById(id);
     if (!course) return res.status(404).json({ message: "Course not found" });
+
+    // ✅ PRICE POLICY: the admin fixes the price at approval time (0 = free).
+    // No price in the request keeps whatever is already stored.
+    if (req.body?.price !== undefined && req.body.price !== null && req.body.price !== "") {
+      const nextPrice = Number(req.body.price);
+      if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+        return res.status(400).json({ message: "Price must be a positive number (0 = free)" });
+      }
+      course.price = nextPrice;
+    }
 
     course.isApproved = true;
     await course.save();

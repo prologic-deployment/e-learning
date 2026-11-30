@@ -467,12 +467,19 @@
           </div>
           <div class="col-lg-6">
             <div class="mb-3">
-              <label style="font-size: 13px; font-weight: 600; color: #374151;">
-                Price (TND) <small class="text-muted fw-normal">(0 = Free)</small>
-              </label>
-              <input type="number" class="form-control mt-1" placeholder="0"
-                [(ngModel)]="newCourse.price"
-                style="border-radius: 10px; border: 1.5px solid #e2e8f0; padding: 12px 15px; font-size: 14px;">
+              <label style="font-size: 13px; font-weight: 600; color: #374151;">Price (TND)</label>
+              <div class="mt-1" style="display: flex; align-items: flex-start; gap: 8px;
+                background: #f8fafc; border: 1.5px dashed #e2e8f0; border-radius: 10px;
+                padding: 11px 15px; font-size: 13px; color: #64748b;">
+                <i class="bx bx-lock-alt" style="font-size: 16px; line-height: 1.4;"></i>
+                <span>
+                  Set by the administrator when the course is approved — 0 means free.
+                  <ng-container *ngIf="createdCourse">
+                    <br>Current price:
+                    <strong>{{ (createdCourse.price || 0) === 0 ? 'Free' : createdCourse.price + ' TND' }}</strong>
+                  </ng-container>
+                </span>
+              </div>
             </div>
           </div>
         </div>

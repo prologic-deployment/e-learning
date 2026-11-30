@@ -59,8 +59,9 @@ export class CourseService {
     return this.http.delete(`${this.apiUrl}/courses/${id}`);
   }
 
-  // Approuver un cours
-  approveCourse(id: string): Observable<any> {
-    return this.http.put(`${this.apiUrl}/courses/${id}/approve`, {});
+  // Approuver un cours — l'admin y fixe le prix (le formateur ne le fait pas)
+  approveCourse(id: string, price?: number): Observable<any> {
+    const body = typeof price === 'number' ? { price } : {};
+    return this.http.put(`${this.apiUrl}/courses/${id}/approve`, body);
   }
 }

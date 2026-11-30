@@ -214,7 +214,11 @@
         <section class="block" *ngIf="course.trainer">
           <h2 class="block__title">Instructor</h2>
           <div class="instructor">
-            <span class="instructor__avatar">{{ initials(course.trainer.firstname, course.trainer.lastname) }}</span>
+            <span class="instructor__avatar">
+              <img *ngIf="course.trainer.avatar" [src]="backendUrl + course.trainer.avatar"
+                   [alt]="course.trainer.firstname + ' ' + course.trainer.lastname">
+              <ng-container *ngIf="!course.trainer.avatar">{{ initials(course.trainer.firstname, course.trainer.lastname) }}</ng-container>
+            </span>
             <div>
               <p class="instructor__name">{{ course.trainer.firstname }} {{ course.trainer.lastname }}</p>
               <p class="muted">Prologic Academy trainer · {{ course.category || 'IT' }}</p>

@@ -313,10 +313,13 @@
                   <td style="border: none; padding: 14px 8px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                       <div style="width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
-                        background: #0B0D12;
+                        background: #0B0D12; overflow: hidden;
                         display: flex; align-items: center; justify-content: center;
                         color: white; font-weight: 700; font-size: 13px;">
-                        {{ user.firstname?.[0] }}{{ user.lastname?.[0] }}
+                        <img *ngIf="user.avatar" [src]="backendUrl + user.avatar"
+                          [alt]="user.firstname + ' ' + user.lastname"
+                          style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                        <ng-container *ngIf="!user.avatar">{{ user.firstname?.[0] }}{{ user.lastname?.[0] }}</ng-container>
                       </div>
                       <span style="font-weight: 600; color: #0f172a;">
                         {{ user.firstname }} {{ user.lastname }}
@@ -450,7 +453,16 @@
                     </span>
                   </td>
                   <td style="border: none; padding: 14px 8px;">
-                    <span style="font-weight: 700; font-size: 14px;"
+                    <!-- En attente : l'admin saisit ici le prix qu'il fixe en approuvant -->
+                    <div *ngIf="!course.isApproved" style="display: flex; align-items: center; gap: 6px;">
+                      <input type="number" min="0" step="1" class="form-control form-control-sm"
+                        [ngModel]="pendingPrices[course._id] ?? course.price"
+                        (ngModelChange)="pendingPrices[course._id] = $event"
+                        title="Prix fixé à l'approbation (0 = gratuit)"
+                        style="width: 90px; border-radius: 8px; font-size: 13px; padding: 4px 8px;">
+                      <span style="color: #94a3b8; font-size: 11px;">TND</span>
+                    </div>
+                    <span *ngIf="course.isApproved" style="font-weight: 700; font-size: 14px;"
                       [style.color]="course.price === 0 ? '#10b981' : '#0f172a'">
                       {{ course.price === 0 ? 'Gratuit' : course.price + ' TND' }}
                     </span>
@@ -464,8 +476,8 @@
                   </td>
                   <td style="border: none; padding: 14px 8px;">
                     <div style="display: flex; gap: 6px;">
-                      <button *ngIf="!course.isApproved" (click)="approveCourse(course._id)"
-                        title="Approuver le cours"
+                      <button *ngIf="!course.isApproved" (click)="approveCourse(course)"
+                        title="Approuver le cours avec le prix saisi"
                         style="width: 32px; height: 32px; border: 1.5px solid #bbf7d0; border-radius: 8px;
                           background: #f0fdf4; color: #10b981; font-size: 14px; cursor: pointer;
                           display: flex; align-items: center; justify-content: center;"

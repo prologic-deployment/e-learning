@@ -40,7 +40,8 @@ export class TrainerDashboardComponent implements OnInit {
   myLearningError = '';
 
   // Create Course
-  newCourse = { title: '', description: '', tags: '', price: 0, category: '' };
+  // ✅ No price: the administrator fixes it when approving the course
+  newCourse = { title: '', description: '', tags: '', category: '' };
   createCourseLoading = false;
   createCourseSuccess = '';
   createCourseError = '';
@@ -229,7 +230,6 @@ export class TrainerDashboardComponent implements OnInit {
       title: course.title || '',
       description: course.description || '',
       tags: Array.isArray(course.tags) ? course.tags.join(', ') : course.tags || '',
-      price: course.price || 0,
       category: course.category || ''
     };
     this.bgImageFile = null;
@@ -257,7 +257,6 @@ export class TrainerDashboardComponent implements OnInit {
     formData.append('title', this.newCourse.title);
     formData.append('description', this.newCourse.description);
     formData.append('tags', this.newCourse.tags);
-    formData.append('price', String(this.newCourse.price));
     formData.append('category', this.newCourse.category);
     if (this.bgImageFile) formData.append('bgImage', this.bgImageFile);
 
@@ -395,7 +394,6 @@ export class TrainerDashboardComponent implements OnInit {
     formData.append('title', this.newCourse.title);
     formData.append('description', this.newCourse.description);
     formData.append('tags', this.newCourse.tags);
-    formData.append('price', String(this.newCourse.price));
     formData.append('category', this.newCourse.category);
     if (this.bgImageFile) formData.append('bgImage', this.bgImageFile);
     this.http.post(`${this.apiUrl}/courses`, formData).subscribe({

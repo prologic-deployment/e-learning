@@ -23,6 +23,7 @@ export class AdminDashboardComponent implements OnInit {
   activeTab: string = 'stats';
   currentUser: any;
   apiUrl = environment.apiUrl;
+  backendUrl = environment.backendUrl; // public assets (avatars)
 
   stats: any = null;
   statsLoading = true;
@@ -352,9 +353,23 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
-  approveCourse(courseId: string): void {
-    this.courseService.approveCourse(courseId).subscribe({
-      next: () => { this.loadCourses(); },
+  // ✅ Prix fixé par l'admin au moment de l'approbation (le formateur ne le
+  // choisit plus) : la valeur saisie dans la ligne est envoyée avec l'approbation.
+  pendingPrices: { [courseId: string]: number | null } = {};
+
+  approveCourse(course: any): void {
+    const typed = this.pendingPrices[course._id];
+    const price = (typed === undefined || typed === null || (typed as any) === '')
+      ? Number(course.price) || 0
+      : Number(typed);
+
+    if (!Number.isFinite(price) || price < 0) {
+      alert('Enter a valid price before approving (0 = free).');
+      return;
+    }
+
+    this.courseService.approveCourse(course._id, price).subscribe({
+      next: () => { delete this.pendingPrices[course._id]; this.loadCourses(); },
       error: (err) => alert(err.error?.message || 'Error approving course')
     });
   }
