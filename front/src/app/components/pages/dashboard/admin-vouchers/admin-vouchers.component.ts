@@ -12,6 +12,7 @@ const emptyForm = () => ({
   maxUses: null as number | null,
   perUserLimit: 1 as number | null,
   emailDomain: '',
+  email: '',             // '' = any account
   startsAt: '',
   expiresAt: ''
 });
@@ -97,6 +98,7 @@ export class AdminVouchersComponent implements OnInit {
     this.checkout.createVoucher({
       ...f,
       course: f.course || null,
+      email: f.email.trim().toLowerCase() || null,
       startsAt: f.startsAt || null,
       expiresAt: f.expiresAt ? f.expiresAt + 'T23:59:59' : null
     }).subscribe({

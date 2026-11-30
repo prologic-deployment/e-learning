@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const Voucher = require("../models/Voucher");
 const Course = require("../models/Course");
 
-const EDITABLE = ["description", "course", "type", "value", "maxUses", "perUserLimit", "emailDomain", "startsAt", "expiresAt", "active"];
+const EDITABLE = ["description", "course", "type", "value", "maxUses", "perUserLimit", "emailDomain", "email", "startsAt", "expiresAt", "active"];
 
 /** Normalise admin input: empty strings → null, numbers parsed */
 function clean(body) {
@@ -13,6 +13,7 @@ function clean(body) {
     if (v === "" || v === null) v = null;
     if (["value", "maxUses", "perUserLimit"].includes(k) && v !== null) v = Number(v);
     if (k === "emailDomain" && v) v = String(v).trim().toLowerCase().replace(/^@/, "");
+    if (k === "email" && v) v = String(v).trim().toLowerCase();
     if (k === "active") v = v !== false && v !== "false";
     out[k] = v;
   }

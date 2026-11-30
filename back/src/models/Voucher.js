@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
  * - type "percent" with value 100 → the course is free (internal staff codes)
  * - emailDomain: restricts the code to accounts of that domain
  *   (e.g. "prologic.com.tn" for internal users)
+ * - email: restricts the code to one specific account (by e-mail address)
  * - maxUses: total orders that may use it (null = unlimited)
  * - perUserLimit: orders per user (null = unlimited)
  */
@@ -28,6 +29,8 @@ const voucherSchema = new mongoose.Schema(
     perUserLimit: { type: Number, default: 1, min: 1 },
     usedCount: { type: Number, default: 0 },
     emailDomain: { type: String, default: null, lowercase: true, trim: true },
+    email: { type: String, default: null, lowercase: true, trim: true },
+
     startsAt: { type: Date, default: null },
     expiresAt: { type: Date, default: null },
     active: { type: Boolean, default: true },

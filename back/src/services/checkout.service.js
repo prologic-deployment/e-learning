@@ -99,6 +99,10 @@ function voucherProblem(v, user, now = new Date()) {
     const domain = String(user.email || "").split("@")[1]?.toLowerCase();
     if (domain !== v.emailDomain) return "This voucher is reserved for another organisation.";
   }
+  if (v.email) {
+    const email = String(user.email || "").trim().toLowerCase();
+    if (email !== v.email) return "This voucher is reserved for another account.";
+  }
   if (v.perUserLimit) {
     const mine = (v.redemptions || []).filter(r => String(r.user) === String(user._id)).length;
     if (mine >= v.perUserLimit) return "You have already used this voucher.";

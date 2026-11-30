@@ -73,6 +73,11 @@
           <div class="prefix"><b>&#64;</b><input name="emailDomain" [(ngModel)]="form.emailDomain" placeholder="prologic.com.tn"></div>
           <small>Only accounts with this e-mail domain can use the code.</small>
         </label>
+        <label class="f">
+          <span>Assigned to one e-mail <em>(optional)</em></span>
+          <input name="email" type="email" [(ngModel)]="form.email" placeholder="learner@example.com">
+          <small>Only this account can use the code.</small>
+        </label>
         <div class="f">
           <span>Valid</span>
           <div class="pair">
@@ -118,6 +123,7 @@
                 </button>
               </td>
               <td class="rules">
+                <span *ngIf="v.email"><i class="bx bx-envelope"></i> {{ v.email }}</span>
                 <span *ngIf="v.emailDomain"><i class="bx bx-buildings"></i> &#64;{{ v.emailDomain }}</span>
                 <span><i class="bx bx-user"></i> {{ v.perUserLimit ? v.perUserLimit + '× per person' : 'unlimited per person' }}</span>
                 <span *ngIf="v.startsAt || v.expiresAt"><i class="bx bx-calendar"></i>
