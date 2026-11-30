@@ -1,7 +1,9 @@
 const dotenv = require("dotenv");
 dotenv.config();
 
-const { createServer } = require("http");
+const fs = require("fs");
+const { createServer: createHttpServer } = require("http");
+const { createServer: createHttpsServer } = require("https");
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const app = require("./src/app");
@@ -15,8 +17,32 @@ const { ensureSuperUser } = require("./src/services/superUser.service");
 // ✅ Fail fast on missing/invalid configuration
 config.validateEnv();
 
-// ✅ Create the HTTP server with Socket.io
-const httpServer = createServer(app);
+// ✅ Production speaks HTTPS using the certificate and private key placed in
+// src/certs; development keeps plain HTTP so no certificate is needed locally.
+function createAppServer() {
+  if (!config.isProd) return createHttpServer(app);
+
+  const { certPath, keyPath } = config.ssl;
+  [
+    ["certificate", certPath],
+    ["private key", keyPath]
+  ].forEach(([label, file]) => {
+    if (!fs.existsSync(file)) {
+      throw new Error(
+        `❌ HTTPS ${label} not found at ${file}. ` +
+        "Add the files to back/src/certs (cert.pem, key.pem) or set SSL_CERT_PATH / SSL_KEY_PATH."
+      );
+    }
+  });
+
+  return createHttpsServer(
+    { cert: fs.readFileSync(certPath), key: fs.readFileSync(keyPath) },
+    app
+  );
+}
+
+// ✅ Create the HTTP(S) server with Socket.io
+const httpServer = createAppServer();
 const io = new Server(httpServer, {
   cors: {
     origin: config.corsOrigins,
@@ -102,6 +128,7 @@ const startServer = async () => {
       console.log("\n" + "=".repeat(50));
       console.log(`🚀 Server started on port ${PORT}`);
       console.log(`📍 Environment: ${config.nodeEnv}`);
+      console.log(`🔐 Protocol: ${config.isProd ? "HTTPS (TLS)" : "HTTP"}`);
       console.log(`🌐 URL: ${config.backendUrl}`);
       console.log(`🔌 Socket.io enabled (JWT-authenticated)`);
       console.log("=".repeat(50) + "\n");

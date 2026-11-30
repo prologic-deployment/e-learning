@@ -8,6 +8,11 @@ jspm_packages/
 .env*
 !.env.example
 
+# ── TLS certificates ─────────────────────────────────────────────────────
+# HTTPS certificate + private key for production — never commit keys.
+src/certs/*
+!src/certs/.gitkeep
+
 # ── User-generated content ───────────────────────────────────────────────
 # Personal data (avatars, CVs, certificates, videos) — never commit.
 # NOTE: the `dir/*` form is required — git cannot re-include a file whose
