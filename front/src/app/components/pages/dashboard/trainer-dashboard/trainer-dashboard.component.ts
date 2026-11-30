@@ -34,6 +34,11 @@ export class TrainerDashboardComponent implements OnInit {
   allCoursesLoading = false;
   allCoursesSearch = '';
 
+  // ✅ My Learning — courses this trainer follows as a learner
+  myLearning: any[] = [];
+  myLearningLoading = false;
+  myLearningError = '';
+
   // Create Course
   newCourse = { title: '', description: '', tags: '', price: 0, category: '' };
   createCourseLoading = false;
@@ -149,6 +154,7 @@ export class TrainerDashboardComponent implements OnInit {
     }
     if (tab === 'profile') this.loadProfile();
     if (tab === 'courses') this.loadAllCourses();
+    if (tab === 'learning') this.loadMyLearning();
     if (tab === 'quiz-results') this.loadQuizResults();
   }
 
@@ -180,6 +186,25 @@ export class TrainerDashboardComponent implements OnInit {
           },
           error: () => { this.allCoursesLoading = false; this.sync(); }
         });
+      }
+    });
+  }
+
+  // ✅ ========== MY LEARNING (trainer as a learner) ==========
+  loadMyLearning(): void {
+    this.myLearningLoading = true;
+    this.myLearningError = '';
+    this.http.get(`${this.apiUrl}/enrollments/me`).subscribe({
+      next: (data: any) => {
+        this.myLearning = Array.isArray(data) ? data : [];
+        this.myLearningLoading = false;
+        this.sync();
+      },
+      error: (err) => {
+        this.myLearning = [];
+        this.myLearningLoading = false;
+        this.myLearningError = err.error?.message || 'Could not load your enrolled courses.';
+        this.sync();
       }
     });
   }

@@ -5,14 +5,20 @@ import { AuthService } from '../services/auth.service';
 /**
  * Staff may now BROWSE the storefront (course pages, details, categories…) so
  * trainers and admins can preview their content. Only the homepage still
- * redirects staff to their dashboard, and learner-only areas (cart, CV)
- * stay blocked.
+ * redirects staff to their dashboard.
+ *
+ * Trainers can also be learners (buy and follow courses), so learner-only
+ * areas (cart, checkout, CV, course viewer) stay open to them; admins and
+ * managers are still redirected out of those areas.
  */
 @Injectable({ providedIn: 'root' })
 export class StaffRedirectGuard implements CanActivate {
 
-  // Routes reserved for learners — staff are still redirected from these
+  // Routes reserved for learners — admins and managers are still redirected
   private learnerOnlyRoutes = ['/cart', '/checkout', '/cv'];
+
+  // Staff roles that are NOT allowed into learner-only areas
+  private staffLockedRoles = ['admin', 'manager'];
 
   constructor(private authService: AuthService, private router: Router) {}
 
@@ -24,8 +30,9 @@ export class StaffRedirectGuard implements CanActivate {
     const staffRoles = ['admin', 'trainer', 'manager'];
     if (!staffRoles.includes(role)) return true; // user normal → libre
 
-    // Learner-only areas stay off-limits for staff
-    if (this.learnerOnlyRoutes.some(r => state.url.startsWith(r))) {
+    // Learner-only areas stay off-limits for admins and managers
+    if (this.staffLockedRoles.includes(role) &&
+        this.learnerOnlyRoutes.some(r => state.url.startsWith(r))) {
       this.router.navigate([this.dashboardFor(role)]);
       return false;
     }

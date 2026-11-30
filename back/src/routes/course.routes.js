@@ -43,7 +43,8 @@ router.delete("/:id", protect, authorize("trainer", "admin"), deleteCourse);
 
 router.put("/:id/approve", protect, authorize("admin"), approveCourse);
 
-router.post("/:id/enroll", protect, authorize("user"), enrollCourse);
+// Trainers may also be learners, so they can enroll too
+router.post("/:id/enroll", protect, authorize("user", "trainer"), enrollCourse);
 
 router.patch('/:id/archive', protect, authorize('admin'), archiveCourse);
 router.patch('/:id/restore', protect, authorize('admin'), restoreCourse);
