@@ -40,7 +40,9 @@ const lessonSchema = new mongoose.Schema(
         points: { type: Number, default: 1 }
       }],
       noteMinimale: { type: Number, default: 70 },
-      maxAttempts: { type: Number, default: 3 } // ✅ anti-bruteforce sur les réponses
+      maxAttempts: { type: Number, default: 3 }, // ✅ anti-bruteforce sur les réponses
+      // ✅ Optional time limit set by the trainer (minutes). 0 = no timer.
+      timeLimit: { type: Number, default: 0 }
     },
 
     // ✅ Quiz 2 (deprecated — merged into `quiz`, kept for data compatibility)

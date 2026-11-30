@@ -64,6 +64,7 @@ export class TrainerDashboardComponent implements OnInit {
   selectedLessonId = '';
   newQuiz = {
     noteMinimale: 70,
+    timeLimit: 0,   // minutes — 0 = no timer
     questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
   };
   quizLoading = false;
@@ -462,6 +463,7 @@ export class TrainerDashboardComponent implements OnInit {
     this.showFinalExamForm = false;
     this.newQuiz = {
       noteMinimale: 70,
+      timeLimit: 0,
       questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
     };
     this.quizSuccess = '';
@@ -475,6 +477,7 @@ export class TrainerDashboardComponent implements OnInit {
     this.showFinalExamForm = false;
     this.newQuiz = {
       noteMinimale: lesson.quiz.noteMinimale || 70,
+      timeLimit: Number(lesson.quiz.timeLimit) || 0,
       questions: lesson.quiz.questions.map((q: any) => ({
         texte: q.texte,
         options: [...q.options],
@@ -523,6 +526,7 @@ export class TrainerDashboardComponent implements OnInit {
         this.showQuizForm = false;
         this.newQuiz = {
           noteMinimale: 70,
+          timeLimit: 0,
           questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
         };
         this.loadLessons(this.createdCourse._id);

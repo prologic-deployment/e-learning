@@ -6,6 +6,7 @@ const {
   addQuizToLesson,
   addQuiz2ToLesson,
   submitLessonQuiz,
+  startLessonQuiz,
   addFinalExam,
   submitFinalExam,
   getFinalExam,
@@ -22,6 +23,8 @@ router.post("/lesson/:lessonId", protect, authorize("trainer", "admin"), addQuiz
 // to create "Quiz 2" — the controller existed but was never wired to a route,
 // so quiz2 creation from the UI returned 404 ("Route introuvable").
 router.post("/lesson/:lessonId/quiz2", protect, authorize("trainer", "admin"), addQuiz2ToLesson);
+// ✅ Server-issued deadline for a timed quiz (no-op when the trainer set no timer)
+router.post("/lesson/:lessonId/start", protect, startLessonQuiz);
 router.post("/lesson/:lessonId/submit", protect, aiLimiter, submitLessonQuiz);
 router.post("/lesson/:lessonId/submit/quiz2", protect, aiLimiter, submitLessonQuiz2);
 // ✅ Exam paper for the course viewer (enrolled learners, owner, admin)

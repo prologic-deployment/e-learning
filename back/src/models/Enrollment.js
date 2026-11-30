@@ -83,7 +83,9 @@ const enrollmentSchema = new mongoose.Schema(
     quizAttemptCounts: [{
       lesson: { type: mongoose.Schema.Types.ObjectId, ref: "Lesson" },
       quizKey: { type: String, enum: ["quiz", "quiz2"], default: "quiz" },
-      count: { type: Number, default: 0 }
+      count: { type: Number, default: 0 },
+      // ✅ Server-issued start of a timed quiz (null = not started)
+      startedAt: { type: Date, default: null }
     }],
     finalExamAttempts: { type: Number, default: 0 }
 

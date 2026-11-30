@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -12,7 +12,7 @@ import { AuthService } from '../../../services/auth.service';
   templateUrl: './course-viewer.component.html',
   styleUrls: ['./course-viewer.component.scss']
 })
-export class CourseViewerComponent implements OnInit {
+export class CourseViewerComponent implements OnInit, OnDestroy {
 
   course: any = null;
   loading = true;
@@ -47,6 +47,13 @@ export class CourseViewerComponent implements OnInit {
   quizLoading = false;
   quizError = '';
   completedLessons: string[] = [];
+
+  // ✅ Trainer-set quiz timer (minutes; 0 = no timer)
+  quizTimeLimit = 0;
+  quizRemainingSeconds = 0;
+  quizTimeUp = false;
+  private quizDeadline = 0;
+  private quizTick: any = null;
 
   showFinalExam = false;
   finalExamAnswers: number[] = [];
@@ -142,6 +149,9 @@ export class CourseViewerComponent implements OnInit {
     this.showQuiz = false;
     this.quizSubmitted = false;
     this.quizAnswers = [];
+    this.stopQuizTimer();
+    this.quizTimeUp = false;
+    this.quizTimeLimit = 0;
     this.showFinalExam = false;
     this.contentError = '';
 
@@ -244,11 +254,79 @@ export class CourseViewerComponent implements OnInit {
     this.quizScore = 0;
     this.quizPassed = false;
     this.quizError = '';
+    this.quizTimeUp = false;
     this.quizAnswers = new Array(this.currentLesson.quiz.questions.length).fill(-1);
+
+    this.stopQuizTimer();
+    this.quizTimeLimit = Math.max(0, Number(this.currentLesson.quiz.timeLimit) || 0);
+    if (this.quizTimeLimit > 0) {
+      this.quizRemainingSeconds = this.quizTimeLimit * 60;
+      this.startQuizTimer();
+    } else {
+      this.quizRemainingSeconds = 0;
+    }
   }
 
-  submitQuiz(): void {
-    if (this.quizAnswers.includes(-1)) {
+  /** Ask the server for the deadline (it stores the start on the enrolment). */
+  private startQuizTimer(): void {
+    this.http.post(`${this.apiUrl}/quiz/lesson/${this.currentLesson._id}/start`, {}).subscribe({
+      next: (res: any) => {
+        this.quizDeadline = Number(res.endsAt) || (Date.now() + this.quizTimeLimit * 60000);
+        this.tickQuizTimer();
+        // ✅ A retake reuses the original deadline, which may already be over —
+        // no countdown then, the quiz stays closed until a trainer reset.
+        if (this.quizTimeUp) {
+          this.cdr.detectChanges();
+          return;
+        }
+        this.quizTick = setInterval(() => this.tickQuizTimer(), 1000);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.quizError = err.error?.message || 'Could not start the quiz timer';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  private tickQuizTimer(): void {
+    this.quizRemainingSeconds = Math.max(0, Math.ceil((this.quizDeadline - Date.now()) / 1000));
+    if (this.quizRemainingSeconds > 0) return;
+
+    this.stopQuizTimer();
+    if (this.quizSubmitted || !this.showQuiz) return;
+
+    // ✅ Time is up: send the answers as they are (unanswered = wrong).
+    this.quizTimeUp = true;
+
+    // A retake that reopens an expired deadline has nothing to submit yet, and
+    // the server rejects a paper sent after the deadline — just show the state.
+    if (!this.quizAnswers.some((a: number) => a !== -1)) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.submitQuiz(true);
+  }
+
+  private stopQuizTimer(): void {
+    if (this.quizTick) {
+      clearInterval(this.quizTick);
+      this.quizTick = null;
+    }
+  }
+
+  get quizClock(): string {
+    const total = Math.max(0, this.quizRemainingSeconds);
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+
+  submitQuiz(force = false): void {
+    if (this.quizLoading) return;
+
+    if (!force && this.quizAnswers.includes(-1)) {
       this.quizError = 'Please answer all questions !';
       return;
     }
@@ -264,6 +342,7 @@ export class CourseViewerComponent implements OnInit {
         this.quizSubmitted = true;
         this.quizScore = res.score;
         this.quizPassed = res.passed;
+        this.stopQuizTimer();
 
         if (res.passed) {
           if (!this.completedLessons.includes(this.currentLesson._id)) {
@@ -277,9 +356,16 @@ export class CourseViewerComponent implements OnInit {
       },
       error: (err) => {
         this.quizLoading = false;
+        this.stopQuizTimer();
+        if (err.error?.timedOut) this.quizTimeUp = true;
         this.quizError = err.error?.message || 'Error submitting quiz';
+        this.cdr.detectChanges();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.stopQuizTimer();
   }
 
   isLessonCompleted(lessonId: string): boolean {

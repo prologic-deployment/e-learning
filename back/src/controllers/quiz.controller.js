@@ -30,18 +30,34 @@ const gradeSubmission = (questions, answers) => {
 };
 
 // Server-side attempt counter — client cannot reset it
-const recordAttempt = (enrollment, lessonId, quizKey) => {
+const getAttemptEntry = (enrollment, lessonId, quizKey) => {
   if (!Array.isArray(enrollment.quizAttemptCounts)) enrollment.quizAttemptCounts = [];
   let entry = enrollment.quizAttemptCounts.find(
-    a => a.lesson.toString() === lessonId.toString() && a.quizKey === quizKey
+    a => a.lesson?.toString() === lessonId.toString() && a.quizKey === quizKey
   );
   if (!entry) {
-    enrollment.quizAttemptCounts.push({ lesson: lessonId, quizKey, count: 0 });
+    enrollment.quizAttemptCounts.push({ lesson: lessonId, quizKey, count: 0, startedAt: null });
     entry = enrollment.quizAttemptCounts[enrollment.quizAttemptCounts.length - 1];
   }
+  return entry;
+};
+
+const recordAttempt = (enrollment, lessonId, quizKey) => {
+  const entry = getAttemptEntry(enrollment, lessonId, quizKey);
   entry.count += 1;
   return entry.count;
 };
+
+// ✅ Trainer-set time limit (minutes). Empty/invalid/negative → no timer.
+const normalizeTimeLimit = (value, fallback = 0) => {
+  if (value === undefined || value === null || value === '') return fallback;
+  const minutes = Math.floor(Number(value));
+  if (!Number.isFinite(minutes) || minutes <= 0) return 0;
+  return Math.min(600, minutes);
+};
+
+// Allowance for the last auto-submission to reach the server.
+const TIME_LIMIT_GRACE_SECONDS = 10;
 
 const getAttemptCount = (enrollment, lessonId, quizKey) => {
   const entry = (enrollment.quizAttemptCounts || []).find(
@@ -95,11 +111,14 @@ exports.addQuizToLesson = async (req, res) => {
     const lesson = await loadLessonWithOwnership(req, res);
     if (!lesson) return;
 
-    const { questions, noteMinimale, maxAttempts } = req.body;
+    const { questions, noteMinimale, maxAttempts, timeLimit } = req.body;
     lesson.quiz = {
       questions: normalizeQuestions(questions),
       noteMinimale: noteMinimale || 70,
-      maxAttempts: Math.max(1, Number(maxAttempts) || 3)
+      maxAttempts: Math.max(1, Number(maxAttempts) || 3),
+      // ✅ A form that does not send timeLimit (e.g. the admin quiz editor)
+      // keeps the trainer's current setting instead of silently removing it.
+      timeLimit: normalizeTimeLimit(timeLimit, Number(lesson.quiz?.timeLimit) || 0)
     };
     await lesson.save();
 
@@ -125,6 +144,51 @@ exports.addQuiz2ToLesson = async (req, res) => {
 
     res.status(200).json({ success: true, message: "Quiz 2 added to lesson" });
   } catch (error) {
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+// ✅ Start a timed quiz: the server issues the deadline, so a page reload or a
+// tampered client clock cannot buy extra time.
+exports.startLessonQuiz = async (req, res) => {
+  try {
+    const lesson = await Lesson.findById(req.params.lessonId)
+      .select("course quiz.questions._id quiz.timeLimit");
+    if (!lesson || !lesson.quiz?.questions?.length) {
+      return res.status(404).json({ success: false, message: "Quiz not found" });
+    }
+
+    const enrollment = await Enrollment.findOne({
+      user: req.user._id,
+      course: lesson.course
+    });
+    if (!enrollment) {
+      return res.status(403).json({ success: false, message: "You are not enrolled in this course" });
+    }
+
+    const timeLimit = normalizeTimeLimit(lesson.quiz.timeLimit);
+    if (timeLimit === 0) {
+      return res.status(200).json({ success: true, timeLimit: 0, startedAt: null, endsAt: null });
+    }
+
+    const entry = getAttemptEntry(enrollment, lesson._id, "quiz");
+
+    // ✅ ONE clock per learner and quiz: the first start fixes the deadline for
+    // every attempt after it, so passing the quiz and retaking it never buys a
+    // fresh countdown. Only a trainer reset (resetQuizAttempts) clears it.
+    if (!entry.startedAt) {
+      entry.startedAt = new Date();
+      await enrollment.save();
+    }
+
+    res.status(200).json({
+      success: true,
+      timeLimit,
+      startedAt: new Date(entry.startedAt).getTime(),
+      endsAt: new Date(entry.startedAt).getTime() + timeLimit * 60 * 1000
+    });
+  } catch (error) {
+    console.error('startLessonQuiz error:', error.message);
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
@@ -259,7 +323,12 @@ exports.resetQuizAttempts = async (req, res) => {
       const counter = enrollment.quizAttemptCounts.find(
         a => a.lesson?.toString() === lessonId.toString() && a.quizKey === key
       );
-      if (counter) counter.count = 0;
+      if (counter) {
+        counter.count = 0;
+        // ✅ A reset also restarts the timed quiz: the learner gets a full fresh
+        // countdown for the new attempt they just unlocked.
+        counter.startedAt = null;
+      }
 
       const storedResults = key === "quiz2" ? (enrollment.quiz2Results || []) : enrollment.quizResults;
       const savedResult = storedResults.find(r => r.lesson?.toString() === lessonId.toString());
@@ -308,11 +377,34 @@ exports.submitLessonQuiz = async (req, res) => {
       return res.status(403).json({ success: false, message: "You are not enrolled in this course" });
     }
 
+    // ✅ Time limit (trainer-set, minutes; 0 = untimed). The deadline comes from
+    // the server-issued start, never from the client.
+    const timeLimit = normalizeTimeLimit(lesson.quiz.timeLimit);
+    let timerEntry = null;
+    if (timeLimit > 0) {
+      timerEntry = getAttemptEntry(enrollment, lessonId, "quiz");
+      if (!timerEntry.startedAt) {
+        return res.status(400).json({ success: false, message: "Start the quiz before submitting your answers." });
+      }
+      const elapsedSeconds = (Date.now() - new Date(timerEntry.startedAt).getTime()) / 1000;
+      if (elapsedSeconds > timeLimit * 60 + TIME_LIMIT_GRACE_SECONDS) {
+        // ✅ The deadline is kept (it is the same clock the learner sees), so a
+        // retake cannot start a new countdown — only a trainer reset can.
+        return res.status(403).json({
+          success: false,
+          timedOut: true,
+          message: `Time is up — this quiz must be submitted within ${timeLimit} minute${timeLimit > 1 ? 's' : ''}. Ask your trainer to reset your attempts to get a new timed attempt.`
+        });
+      }
+    }
+
     // ✅ Attempt limit — enforced server-side
     const maxAttempts = lesson.quiz.maxAttempts || 3;
     const used = getAttemptCount(enrollment, lessonId, "quiz");
     if (used >= maxAttempts) return tooManyAttempts(res, maxAttempts);
     recordAttempt(enrollment, lessonId, "quiz");
+    // ✅ The start is intentionally NOT cleared: every later attempt reuses the
+    // same deadline instead of restarting the countdown.
 
     const { correct, total, score } = gradeSubmission(lesson.quiz.questions, answers);
     const passed = score >= (lesson.quiz.noteMinimale || 70);
