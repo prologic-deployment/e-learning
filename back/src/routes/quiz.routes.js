@@ -9,6 +9,7 @@ const {
   startLessonQuiz,
   addFinalExam,
   submitFinalExam,
+  startFinalExam,
   getFinalExam,
   submitLessonQuiz2,
   getAllQuizResults,
@@ -29,6 +30,8 @@ router.post("/lesson/:lessonId/submit", protect, aiLimiter, submitLessonQuiz);
 router.post("/lesson/:lessonId/submit/quiz2", protect, aiLimiter, submitLessonQuiz2);
 // ✅ Exam paper for the course viewer (enrolled learners, owner, admin)
 router.get("/final/:courseId", protect, getFinalExam);
+// ✅ Server-issued deadline for a timed final exam (no-op when untimed)
+router.post("/final/:courseId/start", protect, startFinalExam);
 router.post("/final/:courseId/submit", protect, aiLimiter, submitFinalExam);
 // ✅ MISSING ROUTE FIX: trainer & admin dashboards call POST /quiz/final/:courseId
 // to create/save the final exam — previously only the submit route existed,

@@ -87,7 +87,10 @@ const enrollmentSchema = new mongoose.Schema(
       // ✅ Server-issued start of a timed quiz (null = not started)
       startedAt: { type: Date, default: null }
     }],
-    finalExamAttempts: { type: Number, default: 0 }
+    finalExamAttempts: { type: Number, default: 0 },
+    // ✅ Server-issued start of a timed final exam (null = not started).
+    // Kept outside finalExamResult because a submission rebuilds that object.
+    finalExamStartedAt: { type: Date, default: null }
 
   },
   {

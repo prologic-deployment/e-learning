@@ -86,7 +86,9 @@ const courseSchema = new mongoose.Schema(
         points: { type: Number, default: 1 }
       }],
       noteMinimale: { type: Number, default: 70 },
-      maxAttempts: { type: Number, default: 3 }
+      maxAttempts: { type: Number, default: 3 },
+      // ✅ Optional time limit set by the trainer (minutes). 0 = no timer.
+      timeLimit: { type: Number, default: 0 }
     },
 
     // ✅ Archive fields (were referenced by controllers but missing from the schema)

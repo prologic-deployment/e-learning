@@ -1014,6 +1014,7 @@
               <span><i class="bx bx-list-check"></i> {{ finalExamSummary.questions.length }} question(s)</span>
               <span><i class="bx bx-target-lock"></i> Pass mark {{ finalExamSummary.noteMinimale || 70 }}%</span>
               <span><i class="bx bx-refresh"></i> {{ finalExamSummary.maxAttempts || 3 }} attempt(s)</span>
+              <span *ngIf="finalExamSummary.timeLimit > 0"><i class="bx bx-time-five"></i> {{ finalExamSummary.timeLimit }} min</span>
             </div>
             <ol class="mb-0 ps-3" style="font-size: 13px; color: #334155;">
               <li *ngFor="let q of finalExamSummary.questions" class="mb-2">
@@ -1049,6 +1050,29 @@
                     font-size: 18px; text-align: center;">
                 <span class="text-muted" style="font-size: 13px;">
                   Students must score at least <strong>{{ newFinalExam.noteMinimale }}%</strong> to pass
+                </span>
+              </div>
+            </div>
+
+            <div class="mb-4" style="background: #f8f9fa; border-radius: 10px; padding: 14px;">
+              <label style="font-size: 13px; font-weight: 600; color: #374151;">
+                <i class="bx bx-time-five"></i> Time Limit (minutes)
+              </label>
+              <div class="d-flex align-items-center gap-3 mt-2">
+                <input type="number" class="form-control"
+                  [(ngModel)]="newFinalExam.timeLimit"
+                  [ngModelOptions]="{standalone: true}"
+                  min="0" max="600"
+                  style="border-radius: 10px; border: 1.5px solid #e2e8f0;
+                    padding: 10px 15px; max-width: 120px; font-weight: 700;
+                    font-size: 18px; text-align: center;">
+                <span class="text-muted" style="font-size: 13px;">
+                  <ng-container *ngIf="newFinalExam.timeLimit > 0">
+                    Students must submit the exam within <strong>{{ newFinalExam.timeLimit }} min</strong>
+                  </ng-container>
+                  <ng-container *ngIf="!newFinalExam.timeLimit">
+                    0 = no timer — students take the exam without a time limit
+                  </ng-container>
                 </span>
               </div>
             </div>

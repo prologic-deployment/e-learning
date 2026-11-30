@@ -128,6 +128,7 @@ export class AdminDashboardComponent implements OnInit {
   newFinalExam = {
     noteMinimale: 70,
     maxAttempts: 3,
+    timeLimit: 0,   // minutes — 0 = no timer
     questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
   };
   finalExamLoading = false;
@@ -250,11 +251,12 @@ export class AdminDashboardComponent implements OnInit {
     this.showFinalExamForm = false;
     this.finalExamSuccess = '';
     this.finalExamError = '';
-    this.newFinalExam = {
-      noteMinimale: 70,
-      maxAttempts: 3,
-      questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
-    };
+            this.newFinalExam = {
+          noteMinimale: 70,
+          maxAttempts: 3,
+          timeLimit: 0,
+          questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
+        };
     this.showCustomCategory = false;
     this.customCategoryInput = '';
     this.customSubCategoryInput = '';
@@ -620,6 +622,7 @@ export class AdminDashboardComponent implements OnInit {
     this.newFinalExam = {
       noteMinimale: 70,
       maxAttempts: Number(this.newFinalExam?.maxAttempts) || 3,
+      timeLimit: Number(this.newFinalExam?.timeLimit) || 0,
       questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
     };
     this.finalExamSuccess = '';
@@ -660,6 +663,7 @@ export class AdminDashboardComponent implements OnInit {
         this.newFinalExam = {
           noteMinimale: 70,
           maxAttempts: 3,
+          timeLimit: 0,
           questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
         };
         this.sync();
@@ -944,6 +948,7 @@ export class AdminDashboardComponent implements OnInit {
           this.newFinalExam = {
             noteMinimale: exam.noteMinimale || 70,
             maxAttempts: Number(exam.maxAttempts) || 3,
+            timeLimit: Number(exam.timeLimit) || 0,
             questions: exam.questions.map((q: any) => ({
               texte: q.texte,
               options: [...q.options],

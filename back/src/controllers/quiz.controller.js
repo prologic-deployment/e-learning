@@ -227,13 +227,16 @@ exports.addFinalExam = async (req, res) => {
       return res.status(403).json({ success: false, message: "You do not own this course." });
     }
 
-    const { questions, noteMinimale, maxAttempts } = req.body;
+    const { questions, noteMinimale, maxAttempts, timeLimit } = req.body;
     course.finalExam = {
       questions: normalizeQuestions(questions),
       noteMinimale: noteMinimale || 70,
       // ✅ Editing an exam must not silently reset its attempt limit when the
       // form does not send one back.
-      maxAttempts: Math.max(1, Number(maxAttempts) || Number(course.finalExam?.maxAttempts) || 3)
+      maxAttempts: Math.max(1, Number(maxAttempts) || Number(course.finalExam?.maxAttempts) || 3),
+      // ✅ Same rule for the trainer-set timer: an editor that omits timeLimit
+      // keeps the saved value instead of removing the deadline.
+      timeLimit: normalizeTimeLimit(timeLimit, Number(course.finalExam?.timeLimit) || 0)
     };
     await course.save();
     await invalidateCache(`cache:GET:/api/courses/${course._id}:*`);
@@ -254,7 +257,7 @@ exports.deleteFinalExam = async (req, res) => {
       return res.status(403).json({ success: false, message: "You do not own this course." });
     }
 
-    course.finalExam = { questions: [], noteMinimale: 70, maxAttempts: 3 };
+    course.finalExam = { questions: [], noteMinimale: 70, maxAttempts: 3, timeLimit: 0 };
     await course.save();
     await invalidateCache(`cache:GET:/api/courses/${course._id}:*`);
     res.status(200).json({ success: true, message: "Final exam deleted" });
@@ -305,6 +308,8 @@ exports.resetQuizAttempts = async (req, res) => {
       // The stored score stays as history; only the counter that gates a new
       // submission is rolled back, so the two stay in lockstep.
       if (enrollment.finalExamResult) enrollment.finalExamResult.attempts = 0;
+      // ✅ A reset also restarts the timed exam, exactly like a lesson quiz.
+      enrollment.finalExamStartedAt = null;
     } else {
       if (!lessonId) {
         return res.status(400).json({ success: false, message: "lessonId is required for a lesson quiz." });
@@ -573,6 +578,48 @@ exports.submitLessonQuiz2 = async (req, res) => {
   }
 };
 
+// ✅ Start a timed final exam: the server issues the deadline, so a reload or a
+// tampered client clock cannot buy extra time. Mirrors startLessonQuiz.
+exports.startFinalExam = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.courseId)
+      .select("finalExam.questions._id finalExam.timeLimit");
+    if (!course || !course.finalExam?.questions?.length) {
+      return res.status(404).json({ success: false, message: "Final exam not found" });
+    }
+
+    const enrollment = await Enrollment.findOne({
+      user: req.user._id,
+      course: course._id
+    });
+    if (!enrollment) {
+      return res.status(403).json({ success: false, message: "You are not enrolled in this course" });
+    }
+
+    const timeLimit = normalizeTimeLimit(course.finalExam.timeLimit);
+    if (timeLimit === 0) {
+      return res.status(200).json({ success: true, timeLimit: 0, startedAt: null, endsAt: null });
+    }
+
+    // ✅ ONE clock per learner and exam: a retake after passing (or failing) the
+    // exam reuses the original deadline. Only a trainer reset issues a new one.
+    if (!enrollment.finalExamStartedAt) {
+      enrollment.finalExamStartedAt = new Date();
+      await enrollment.save();
+    }
+
+    res.status(200).json({
+      success: true,
+      timeLimit,
+      startedAt: new Date(enrollment.finalExamStartedAt).getTime(),
+      endsAt: new Date(enrollment.finalExamStartedAt).getTime() + timeLimit * 60 * 1000
+    });
+  } catch (error) {
+    console.error('startFinalExam error:', error.message);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
 // ============================================================
 // FINAL EXAM PAPER — enrolled learners, course owner and admin
 // The learner-facing course sheet can be cached, so the viewer fetches the
@@ -602,6 +649,7 @@ exports.getFinalExam = async (req, res) => {
       courseId: course._id,
       noteMinimale: course.finalExam.noteMinimale || 70,
       maxAttempts: course.finalExam.maxAttempts || 3,
+      timeLimit: normalizeTimeLimit(course.finalExam.timeLimit),
       // correctAnswer is select:false in the schema, so it is never read here.
       questions: course.finalExam.questions.map(q => ({
         texte: q.texte,
@@ -635,6 +683,25 @@ exports.submitFinalExam = async (req, res) => {
 
     if (!enrollment) {
       return res.status(403).json({ success: false, message: "You are not enrolled in this course" });
+    }
+
+    // ✅ Time limit (trainer-set, minutes; 0 = untimed). The deadline comes from
+    // the server-issued start, never from the client.
+    const timeLimit = normalizeTimeLimit(course.finalExam.timeLimit);
+    if (timeLimit > 0) {
+      if (!enrollment.finalExamStartedAt) {
+        return res.status(400).json({ success: false, message: "Start the final exam before submitting your answers." });
+      }
+      const elapsedSeconds = (Date.now() - new Date(enrollment.finalExamStartedAt).getTime()) / 1000;
+      if (elapsedSeconds > timeLimit * 60 + TIME_LIMIT_GRACE_SECONDS) {
+        // ✅ The deadline is kept, so a retake cannot start a new countdown —
+        // only a trainer reset can.
+        return res.status(403).json({
+          success: false,
+          timedOut: true,
+          message: `Time is up — the final exam must be submitted within ${timeLimit} minute${timeLimit > 1 ? 's' : ''}. Ask your trainer to reset your attempts to get a new timed attempt.`
+        });
+      }
     }
 
     // ✅ ELIGIBILITY GATE: the final exam unlocks only when every lesson of the

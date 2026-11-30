@@ -76,6 +76,7 @@ export class TrainerDashboardComponent implements OnInit {
   newFinalExam = {
     noteMinimale: 70,
     maxAttempts: 3,
+    timeLimit: 0,   // minutes — 0 = no timer
     questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
   };
   finalExamLoading = false;
@@ -546,6 +547,7 @@ export class TrainerDashboardComponent implements OnInit {
     this.newFinalExam = {
       noteMinimale: 70,
       maxAttempts: Number(this.finalExamSummary?.maxAttempts) || 3,
+      timeLimit: Number(this.finalExamSummary?.timeLimit) || 0,
       questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
     };
     this.finalExamSuccess = '';
@@ -605,6 +607,7 @@ export class TrainerDashboardComponent implements OnInit {
     this.newFinalExam = {
       noteMinimale: exam.noteMinimale || 70,
       maxAttempts: Number(exam.maxAttempts) || 3,
+      timeLimit: Number(exam.timeLimit) || 0,
       questions: exam.questions.map((q: any) => ({
         texte: q.texte,
         options: [...q.options],
@@ -638,6 +641,7 @@ export class TrainerDashboardComponent implements OnInit {
         this.newFinalExam = {
           noteMinimale: 70,
           maxAttempts: 3,
+          timeLimit: 0,
           questions: [{ texte: '', options: ['', '', '', ''], correctAnswer: 0 }]
         };
         // Reload the saved exam so the card below the form shows the new

@@ -424,7 +424,19 @@
                 </h4>
                 <p style="color: #64748b; font-size: 13px; margin-bottom: 20px;">
                   Minimum score: {{ course.finalExam.noteMinimale }}%
+                  <ng-container *ngIf="finalExamTimeLimit > 0"> · Time limit: {{ finalExamTimeLimit }} min</ng-container>
                 </p>
+
+                <!-- ✅ Trainer-set countdown (server-issued deadline) -->
+                <div *ngIf="finalExamTimeLimit > 0 && !finalExamSubmitted"
+                  style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+                    border-radius: 999px; margin-bottom: 16px; font-weight: 700; font-size: 14px;"
+                  [style.background]="finalExamTimeUp ? '#fef2f2' : (finalExamRemainingSeconds <= 60 ? '#fff7ed' : '#ECFDF5')"
+                  [style.color]="finalExamTimeUp ? '#ef4444' : (finalExamRemainingSeconds <= 60 ? '#c2410c' : '#047857')">
+                  <i class="bx" [ngClass]="finalExamTimeUp ? 'bx-error-circle' : 'bx-time-five'"></i>
+                  <span *ngIf="finalExamTimeUp">Time is up</span>
+                  <span *ngIf="!finalExamTimeUp">{{ finalExamClock }} remaining</span>
+                </div>
 
                 <div *ngIf="finalExamError" class="alert alert-danger"
                   style="border-radius: 10px;">{{ finalExamError }}</div>

@@ -1201,6 +1201,27 @@
               </div>
             </div>
 
+            <div style="background: #f8fafc; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+              <label style="font-size: 13px; font-weight: 600; color: #374151;">
+                <i class="bx bx-time-five"></i> Limite de temps (minutes)
+              </label>
+              <div class="d-flex align-items-center gap-3 mt-2">
+                <input type="number" class="form-control"
+                  [(ngModel)]="newFinalExam.timeLimit" [ngModelOptions]="{standalone: true}"
+                  min="0" max="600"
+                  style="border-radius: 10px; border: 1.5px solid #e2e8f0; padding: 10px 15px;
+                    max-width: 120px; font-weight: 700; font-size: 18px; text-align: center;">
+                <span style="font-size: 13px; color: #64748b;">
+                  <ng-container *ngIf="newFinalExam.timeLimit > 0">
+                    L'examen doit être soumis en <strong>{{ newFinalExam.timeLimit }} min</strong>
+                  </ng-container>
+                  <ng-container *ngIf="!newFinalExam.timeLimit">
+                    0 = pas de minuterie
+                  </ng-container>
+                </span>
+              </div>
+            </div>
+
             <div *ngFor="let q of newFinalExam.questions; let qi = index; trackBy: trackByIndex"
               style="background: #f8fafc; border-radius: 14px; padding: 20px;
                 margin-bottom: 16px; border: 1px solid #e2e8f0;">

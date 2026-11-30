@@ -63,6 +63,14 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
   finalExamLoading = false;
   finalExamLoadingPaper = false;
   finalExamError = '';
+
+  // ✅ Trainer-set final exam timer (minutes; 0 = no timer)
+  finalExamTimeLimit = 0;
+  finalExamRemainingSeconds = 0;
+  finalExamTimeUp = false;
+  private finalExamDeadline = 0;
+  private finalExamTick: any = null;
+
   allLessonsCompleted = false;
   courseCompleted = false;
   certLoading = false;
@@ -366,6 +374,7 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopQuizTimer();
+    this.stopFinalExamTimer();
   }
 
   isLessonCompleted(lessonId: string): boolean {
@@ -388,6 +397,11 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
     this.finalExamError = '';
     this.finalExamAnswers = [];
 
+    this.stopFinalExamTimer();
+    this.finalExamTimeUp = false;
+    this.finalExamRemainingSeconds = 0;
+    this.finalExamTimeLimit = Math.max(0, Number(this.course?.finalExam?.timeLimit) || 0);
+
     // ✅ The course sheet can be cached (or fetched before the exam existed),
     // so always ask the API for the current exam paper. The embedded copy is
     // only a fallback when that request fails.
@@ -397,12 +411,14 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
         this.finalExamLoadingPaper = false;
         this.course.finalExam = res;
         this.initFinalExamAnswers();
+        this.startFinalExamTimerIfNeeded();
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.finalExamLoadingPaper = false;
         if (this.course.finalExam?.questions?.length) {
           this.initFinalExamAnswers();
+          this.startFinalExamTimerIfNeeded();
         } else {
           this.finalExamError = err.error?.message || 'Could not load the final exam. Please try again.';
         }
@@ -415,8 +431,70 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
     this.finalExamAnswers = new Array(this.course.finalExam.questions.length).fill(-1);
   }
 
-  submitFinalExam(): void {
-    if (this.finalExamAnswers.includes(-1)) {
+  private startFinalExamTimerIfNeeded(): void {
+    this.finalExamTimeLimit = Math.max(0, Number(this.course?.finalExam?.timeLimit) || 0);
+    if (this.finalExamTimeLimit === 0) return;
+    this.finalExamRemainingSeconds = this.finalExamTimeLimit * 60;
+    this.startFinalExamTimer();
+  }
+
+  /** Ask the server for the deadline (it stores the start on the enrolment). */
+  private startFinalExamTimer(): void {
+    this.http.post(`${this.apiUrl}/quiz/final/${this.course._id}/start`, {}).subscribe({
+      next: (res: any) => {
+        this.finalExamDeadline = Number(res.endsAt) || (Date.now() + this.finalExamTimeLimit * 60000);
+        this.tickFinalExamTimer();
+        // ✅ A retake reuses the original deadline, which may already be over.
+        if (this.finalExamTimeUp) {
+          this.cdr.detectChanges();
+          return;
+        }
+        this.finalExamTick = setInterval(() => this.tickFinalExamTimer(), 1000);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.finalExamError = err.error?.message || 'Could not start the final exam timer';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  private tickFinalExamTimer(): void {
+    this.finalExamRemainingSeconds = Math.max(0, Math.ceil((this.finalExamDeadline - Date.now()) / 1000));
+    if (this.finalExamRemainingSeconds > 0) return;
+
+    this.stopFinalExamTimer();
+    if (this.finalExamSubmitted || !this.showFinalExam) return;
+
+    this.finalExamTimeUp = true;
+
+    // Nothing answered yet (e.g. an already-expired retake): just show the state.
+    if (!this.finalExamAnswers.some((a: number) => a !== -1)) {
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.submitFinalExam(true);
+  }
+
+  private stopFinalExamTimer(): void {
+    if (this.finalExamTick) {
+      clearInterval(this.finalExamTick);
+      this.finalExamTick = null;
+    }
+  }
+
+  get finalExamClock(): string {
+    const total = Math.max(0, this.finalExamRemainingSeconds);
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+
+  submitFinalExam(force = false): void {
+    if (this.finalExamLoading) return;
+
+    if (!force && this.finalExamAnswers.includes(-1)) {
       this.finalExamError = 'Please answer all questions !';
       return;
     }
@@ -432,12 +510,16 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
         this.finalExamSubmitted = true;
         this.finalExamScore = res.score;
         this.finalExamPassed = res.passed;
+        this.stopFinalExamTimer();
         if (res.passed) this.courseCompleted = true;
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.finalExamLoading = false;
+        this.stopFinalExamTimer();
+        if (err.error?.timedOut) this.finalExamTimeUp = true;
         this.finalExamError = err.error?.message || 'Error submitting final exam';
+        this.cdr.detectChanges();
       }
     });
   }
