@@ -24,7 +24,7 @@
         *ngFor="let course of courses">
         <div class="single-courses-box">
           <div class="image" style="cursor:pointer;" [routerLink]="['/courses-details', course._id]">
-            <div [style.background]="getCourseColor(course.category)"
+            <div [style.background]="courseThumb(course)"
               style="height: 200px; display:flex; align-items:center; justify-content:center; border-radius: 8px;">
               <div class="text-center text-white p-3">
                 <div style="font-size: 50px;"><i [class]="getCategoryIcon(course.category)"></i></div>

@@ -180,10 +180,12 @@
 
                 <!-- Vidéo -->
                 <div *ngIf="isVideo && !showQuiz && contentUrl" class="mb-4">
-                  <video controls class="w-100"
-                    style="border-radius: 12px; max-height: 450px;">
-                    <source [src]="safeContentUrl" type="video/mp4">
-                  </video>
+                  <!-- Plain URL: a SafeResourceUrl is not valid for <video>/<source>
+                       and Angular stringifies it to "SafeValue must use [property]=binding…",
+                       so the player never gets a real src. Binding src on <video> also lets
+                       the browser use the server's Content-Type (.mp4/.webm/.mov). -->
+                  <video controls class="w-100" [src]="contentUrl"
+                    style="border-radius: 12px; max-height: 450px;"></video>
                 </div>
 
                 <!-- Image -->

@@ -36,6 +36,20 @@ app.use(
   })
 );
 
+// ✅ Course files (PDF preview iframe) are embedded by the front end, which is a
+// different origin: allow framing only by the configured front ends instead of
+// helmet's default SAMEORIGIN, or Chrome refuses to display the PDF.
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api/files/")) {
+    res.removeHeader("X-Frame-Options");
+    res.setHeader(
+      "Content-Security-Policy",
+      `frame-ancestors 'self' ${config.corsOrigins.join(" ")}`
+    );
+  }
+  next();
+});
+
 // ✅ CORS allowlist — no more wildcard
 app.use(
   cors({

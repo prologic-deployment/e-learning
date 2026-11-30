@@ -16,6 +16,7 @@ export class ElearningSchoolDemoComponent implements OnInit {
   courses: any[] = [];
   loading = true;
   apiUrl = environment.apiUrl;
+  backendUrl = environment.backendUrl;
 
   constructor(private http: HttpClient, private authService: AuthService) {}
 
@@ -53,6 +54,17 @@ export class ElearningSchoolDemoComponent implements OnInit {
 
   getCourseColor(category: string): string {
     return categoryColor(category);
+  }
+
+  /** Card artwork: the course's uploaded cover when set, else the category colour */
+  courseThumb(course: any): string {
+    if (course?.bgImage) {
+      // stored as "/uploads/courses/..." — older rows lack the leading slash
+      const path = String(course.bgImage);
+      const url = this.backendUrl + (path.startsWith('/') ? path : '/' + path);
+      return `linear-gradient(rgba(11,13,18,.35), rgba(11,13,18,.6)), url("${url}") center/cover no-repeat`;
+    }
+    return this.getCourseColor(course?.category);
   }
 
 
