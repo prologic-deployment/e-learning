@@ -69,6 +69,12 @@ exports.updateUserRole = async (req, res) => {
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ message: "User not found" });
 
+    // ✅ Non-approved (pending/rejected) trainer accounts must be handled via
+    // the trainer-requests flow, not the users tab — block role changes there.
+    if (["pending", "rejected"].includes(user.approvalStatus)) {
+      return res.status(403).json({ message: "Cannot change role of a non-approved account" });
+    }
+
     if (role) user.role = role;
     if (isActive !== undefined) user.isActive = isActive;
 
