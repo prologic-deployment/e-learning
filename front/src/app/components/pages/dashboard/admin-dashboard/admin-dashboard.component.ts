@@ -172,6 +172,16 @@ export class AdminDashboardComponent implements OnInit {
   trainerActionId = '';
   trainerActionMessage = '';
 
+  // ✅ Self-service profile (same edit every role gets on its dashboard)
+  profile: any = null;
+  profileLoading = false;
+  profileData = { firstname: '', lastname: '', phone: '', address: '' };
+  profileUpdateLoading = false;
+  profileUpdateSuccess = '';
+  profileUpdateError = '';
+  selectedAvatar: File | null = null;
+  avatarPreview: string | null = null;
+
   constructor(
     private statsService: StatsService,
     private authService: AuthService,
@@ -219,6 +229,7 @@ export class AdminDashboardComponent implements OnInit {
     if (tab === 'reviews') this.loadReviews();
     if (tab === 'quiz-results') this.loadQuizResults();
     if (tab === 'trainers') this.loadTrainerRequests();
+    if (tab === 'profile' && !this.profile) this.loadProfile();
 
     // ✅ clearCourseForm seulement si on quitte create
     if (tab !== 'create' && this.activeTab !== 'create') {
@@ -263,6 +274,81 @@ export class AdminDashboardComponent implements OnInit {
     this.showCustomCategory = false;
     this.customCategoryInput = '';
     this.customSubCategoryInput = '';
+  }
+
+  // ---------- Profile (admin edits their own account) ----------
+  loadProfile(): void {
+    this.profileLoading = true;
+    this.http.get<any>(`${this.apiUrl}/profile`).subscribe({
+      next: (data) => {
+        this.profile = data;
+        this.profileData = {
+          firstname: data.user?.firstname || '',
+          lastname: data.user?.lastname || '',
+          phone: data.user?.phone || '',
+          address: data.user?.address || ''
+        };
+        this.profileLoading = false;
+        this.sync();
+      },
+      error: (err) => {
+        this.profileUpdateError = err.error?.message || 'Impossible de charger le profil';
+        this.profileLoading = false;
+        this.sync();
+      }
+    });
+  }
+
+  updateProfile(): void {
+    this.profileUpdateLoading = true;
+    this.profileUpdateError = '';
+    this.profileUpdateSuccess = '';
+    this.http.put(`${this.apiUrl}/profile/update`, this.profileData).subscribe({
+      next: () => {
+        this.profileUpdateLoading = false;
+        this.profileUpdateSuccess = 'Profil mis à jour';
+        this.authService.updateCurrentUser({
+          firstname: this.profileData.firstname,
+          lastname: this.profileData.lastname
+        });
+        this.loadProfile();
+        setTimeout(() => { this.profileUpdateSuccess = ''; this.sync(); }, 3000);
+      },
+      error: (err) => {
+        this.profileUpdateLoading = false;
+        this.profileUpdateError = err.error?.message || 'Erreur lors de la mise à jour';
+        this.sync();
+      }
+    });
+  }
+
+  onAvatarSelected(event: any): void {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    this.selectedAvatar = file;
+    const reader = new FileReader();
+    reader.onload = (e: any) => { this.avatarPreview = e.target.result; this.sync(); };
+    reader.readAsDataURL(file);
+  }
+
+  updateAvatar(): void {
+    if (!this.selectedAvatar) return;
+    const formData = new FormData();
+    formData.append('avatar', this.selectedAvatar);
+    this.http.put(`${this.apiUrl}/profile/avatar`, formData).subscribe({
+      next: (res: any) => {
+        this.authService.updateCurrentUser({ avatar: res.user?.avatar });
+        this.profileUpdateSuccess = 'Photo mise à jour';
+        this.loadProfile();
+        this.selectedAvatar = null;
+        this.avatarPreview = null;
+        setTimeout(() => { this.profileUpdateSuccess = ''; this.sync(); }, 3000);
+      },
+      error: (err) => {
+        this.profileUpdateError = err.error?.message || "Erreur lors de l'envoi de la photo";
+        this.sync();
+      }
+    });
   }
 
   // ---------- Trainer requests ----------
