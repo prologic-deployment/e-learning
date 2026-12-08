@@ -76,7 +76,7 @@ const routes: Routes = [
     path: 'dashboard',
     component: UserDashboardComponent,
     canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['user'] }
+    data: { roles: ['user', 'trainer'] }
   },
   {
     path: 'admin-dashboard',

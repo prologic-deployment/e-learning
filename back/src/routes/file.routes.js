@@ -184,7 +184,7 @@ router.get("/certificate/:id", protect, async (req, res) => {
   try {
     const Certificate = require("../models/Certificate");
     const certificate = await Certificate.findById(req.params.id);
-    if (!certificate || !certificate.certificateUrl) {
+    if (!certificate) {
       return res.status(404).json({ success: false, message: "Certificate not found" });
     }
 
@@ -198,6 +198,18 @@ router.get("/certificate/:id", protect, async (req, res) => {
     const isStaff = role === "admin" || role === "manager";
     if (!isOwner && !isStaff) {
       return res.status(403).json({ success: false, message: "Access denied" });
+    }
+
+    // Older records (e.g. seeded) may have no PDF yet — render it on demand,
+    // the same way issueCertificate does, instead of failing the download.
+    if (!certificate.certificateUrl) {
+      try {
+        const { renderPdf } = require("../services/certificate.service");
+        await renderPdf(certificate);
+      } catch (e) {
+        console.error("certificate render error:", e.message);
+        return res.status(500).json({ success: false, message: "Could not generate the certificate" });
+      }
     }
 
     let relative = certificate.certificateUrl.replace(/\\/g, "/").replace(/^\/?uploads\//, "");
