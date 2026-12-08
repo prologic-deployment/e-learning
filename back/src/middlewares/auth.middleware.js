@@ -24,7 +24,16 @@ const protect = async (req, res, next) => {
 
     const user = await User.findById(decoded.id).select("-password");
 
-    if (!user || !user.isActive) {
+    // ✅ Soft-deleted accounts keep their history but can never call the API
+    // again, even with a token issued before the deletion.
+    if (!user || user.deletedAt) {
+      return res.status(401).json({
+        success: false,
+        message: "This account has been deleted."
+      });
+    }
+
+    if (!user.isActive) {
       return res.status(401).json({
         success: false,
         message: "User not found or inactive."
@@ -232,9 +241,9 @@ const optionalAuth = async (req, res, next) => {
     const h = req.headers.authorization || "";
     if (!h.startsWith("Bearer ")) return next();
     const decoded = jwt.verify(h.split(" ")[1], config.jwtSecret);
-    const user = await User.findById(decoded.id).select("_id role isActive approvalStatus tokenVersion");
+    const user = await User.findById(decoded.id).select("_id role isActive approvalStatus tokenVersion deletedAt");
     const versionOk = typeof decoded.tokenVersion !== "number" || decoded.tokenVersion === (user?.tokenVersion || 0);
-    if (user && user.isActive && versionOk && !["pending", "rejected"].includes(user.approvalStatus)) {
+    if (user && !user.deletedAt && user.isActive && versionOk && !["pending", "rejected"].includes(user.approvalStatus)) {
       req.user = user;
     }
   } catch (_) { /* anonymous */ }

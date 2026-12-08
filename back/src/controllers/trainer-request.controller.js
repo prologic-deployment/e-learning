@@ -14,13 +14,13 @@ const PUBLIC_FIELDS = "firstname lastname email phone createdAt approvalStatus a
 exports.listTrainerRequests = async (req, res) => {
   try {
     const status = ["pending", "rejected", "all"].includes(req.query.status) ? req.query.status : "pending";
-    const filter = { role: "trainer" };
+    const filter = { role: "trainer", deletedAt: null };
     filter.approvalStatus = status === "all" ? { $in: ["pending", "rejected"] } : status;
 
     const docs = await User.find(filter).select(PUBLIC_FIELDS).sort({ createdAt: -1 }).lean();
     // phone is stored encrypted at rest — decrypt for the admin view
     const requests = docs.map(u => ({ ...u, phone: safeDecrypt(u.phone) }));
-    const pendingCount = await User.countDocuments({ role: "trainer", approvalStatus: "pending" });
+    const pendingCount = await User.countDocuments({ role: "trainer", approvalStatus: "pending", deletedAt: null });
     res.status(200).json({ requests, pendingCount });
   } catch (error) {
     res.status(500).json({ message: "Server error" });
@@ -31,6 +31,9 @@ async function decide(req, res, decision) {
   try {
     const user = await User.findOne({ _id: req.params.id, role: "trainer" });
     if (!user) return res.status(404).json({ message: "Trainer request not found" });
+    if (user.deletedAt) {
+      return res.status(400).json({ message: "This account has been deleted" });
+    }
     if (user.approvalStatus === decision) {
       return res.status(400).json({ message: `This trainer is already ${decision}` });
     }

@@ -75,6 +75,11 @@ exports.updateUserRole = async (req, res) => {
       return res.status(403).json({ message: "Cannot change role of a non-approved account" });
     }
 
+    // ✅ Soft-deleted accounts are read-only history — flag, never edit.
+    if (user.deletedAt) {
+      return res.status(400).json({ message: "Cannot change the role of a deleted account" });
+    }
+
     if (role) user.role = role;
     if (isActive !== undefined) user.isActive = isActive;
 
@@ -94,7 +99,10 @@ exports.updateUserRole = async (req, res) => {
   }
 };
 
-// ================= DELETE USER (admin only) =================
+// ================= DELETE USER (admin only, soft delete) =================
+// ✅ SOFT DELETE: the account is flagged, never removed. Enrollments,
+// purchases, reviews, certificates and courses stay intact so the platform
+// keeps its history and certificates keep resolving the account.
 exports.deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
@@ -103,47 +111,25 @@ exports.deleteUser = async (req, res) => {
       return res.status(400).json({ message: "Admins cannot delete their own account" });
     }
 
-    const user = await User.findById(id);
+    // tokenVersion is select:false — load it so live sessions can be revoked.
+    const user = await User.findById(id).select("+tokenVersion");
     if (!user) return res.status(404).json({ message: "User not found" });
 
-    const role = Array.isArray(user.role) ? user.role[0] : user.role;
-
-    // ✅ DATA INTEGRITY: cascade-delete everything owned by this user so no
-    // orphaned enrollments/purchases/reviews/certificates remain.
-    const Enrollment = require("../models/Enrollment");
-    const Purchase = require("../models/Purchase");
-    const Review = require("../models/Review");
-    const Certificate = require("../models/Certificate");
-    const Cart = require("../models/Cart");
-    const Notification = require("../models/Notification");
-
-    if (role === "trainer") {
-      // Deleting a trainer removes their courses and all dependent records.
-      const Course = require("../models/Course");
-      const Lesson = require("../models/Lesson");
-      const ownCourses = await Course.find({ trainer: id }).select("_id");
-      const courseIds = ownCourses.map(c => c._id);
-
-      await Lesson.deleteMany({ course: { $in: courseIds } });
-      await Enrollment.deleteMany({ course: { $in: courseIds } });
-      await Purchase.deleteMany({ course: { $in: courseIds } });
-      await Review.deleteMany({ course: { $in: courseIds } });
-      await Certificate.deleteMany({ course: { $in: courseIds } });
-      await Course.deleteMany({ _id: { $in: courseIds } });
+    if (user.deletedAt) {
+      return res.status(400).json({ message: "This account is already deleted" });
     }
 
-    await Promise.all([
-      Enrollment.deleteMany({ user: id }),
-      Purchase.deleteMany({ user: id }),
-      Review.deleteMany({ user: id }),
-      Certificate.deleteMany({ user: id }),
-      Cart.deleteMany({ user: id }),
-      Notification.deleteMany({ user: id }).catch(() => {})
-    ]);
+    user.deletedAt = new Date();
+    user.deletedBy = req.user._id;
+    user.isActive = false;
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // revoke existing sessions
+    await user.save();
 
-    await User.findByIdAndDelete(id);
-
-    res.status(200).json({ message: "User deleted successfully" });
+    res.status(200).json({
+      message: "User deleted successfully",
+      softDeleted: true,
+      user: { id: user._id, deletedAt: user.deletedAt }
+    });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }

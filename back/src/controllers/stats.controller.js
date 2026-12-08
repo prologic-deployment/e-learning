@@ -11,10 +11,11 @@ exports.getPublicStats = async (req, res) => {
   try {
     const [courses, learners, trainers, certificates] = await Promise.all([
       Course.countDocuments({ isApproved: true }),
-      User.countDocuments({ role: "user", isActive: true }),
+      User.countDocuments({ role: "user", isActive: true, deletedAt: null }),
       User.countDocuments({
         role: "trainer",
         isActive: true,
+        deletedAt: null,
         approvalStatus: { $nin: ["pending", "rejected"] }   // approved trainers only
       }),
       Certificate.countDocuments({ isValid: true })          // revoked ones excluded
@@ -42,8 +43,8 @@ exports.getAdminStats = async (req, res) => {
       totalPurchases,
       totalCertificates
     ] = await Promise.all([
-      User.countDocuments({ role: "user" }),
-      User.countDocuments({ role: "trainer" }),
+      User.countDocuments({ role: "user", deletedAt: null }),
+      User.countDocuments({ role: "trainer", deletedAt: null }),
       Course.countDocuments(),
       Course.countDocuments({ isApproved: true }),
       Course.countDocuments({ isApproved: false }),

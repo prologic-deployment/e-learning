@@ -145,7 +145,7 @@ router.get("/users", protect, authorize("admin"), async (req, res) => {
     console.log("📋 GET /admin/users called");
     
     const users = await User.find({ approvalStatus: { $nin: ["pending", "rejected"] } })
-      .select("firstname lastname email role isActive createdAt avatar approvalStatus")
+      .select("firstname lastname email role isActive createdAt avatar approvalStatus deletedAt")
       .sort({ createdAt: -1 });
 
     console.log("✅ Users found:", users.length);

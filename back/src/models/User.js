@@ -59,6 +59,15 @@ validate: {
       default: "approved"
     },
     approvalDecidedAt: { type: Date, default: null },
+    // ✅ SOFT DELETE: an admin deletion flags the account instead of erasing
+    // it. The document (and all its history) is kept; the account can no
+    // longer sign in and stays visible in the admin users tab.
+    deletedAt: { type: Date, default: null },
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
     phone: {
       type: String,
       get: function(v) {

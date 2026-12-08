@@ -32,6 +32,8 @@ export class AdminDashboardComponent implements OnInit {
   users: any[] = [];
   usersLoading = false;
   usersError = '';
+  usersFilter: 'active' | 'deleted' | 'all' = 'active';
+  showCreateAdmin = false;
   newAdmin = { firstname: '', lastname: '', email: '' };
   createAdminLoading = false;
   createAdminSuccess = '';
@@ -321,6 +323,14 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
+  // ✅ Soft-deleted accounts stay in the list (badged "Supprimé") and are
+  // filtered out of the default view.
+  get visibleUsers(): any[] {
+    if (this.usersFilter === 'deleted') return this.users.filter(u => !!u.deletedAt);
+    if (this.usersFilter === 'all') return this.users;
+    return this.users.filter(u => !u.deletedAt);
+  }
+
   changeRole(userId: string, role: string): void {
     this.userService.updateUserRole(userId, role).subscribe({
       next: () => { this.loadUsers(); },
@@ -351,7 +361,7 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   deleteUser(userId: string): void {
-    if (confirm('Are you sure you want to delete this user?')) {
+    if (confirm('Supprimer cet utilisateur ? Le compte sera désactivé et conservé dans les comptes supprimés.')) {
       this.userService.deleteUser(userId).subscribe({
         next: () => { this.loadUsers(); },
         error: (err) => alert(err.error?.message || 'Error deleting user')

@@ -121,6 +121,16 @@ exports.login = async (req, res) => {
       });
     }
 
+    // ✅ Soft-deleted accounts can never sign in again. Checked after the
+    // password so the status is not revealed to someone who does not own it.
+    if (user.deletedAt) {
+      return res.status(403).json({
+        success: false,
+        code: "ACCOUNT_DELETED",
+        message: "This account has been deleted. Please contact the Prologic Academy team."
+      });
+    }
+
     // ✅ Trainer accounts awaiting / refused admin approval stay locked.
     // Checked only after the password matched, so the status is never
     // revealed to someone who does not own the account.
@@ -189,7 +199,8 @@ exports.forgotPassword = async (req, res) => {
     const genericResponse = { success: true, message: "If that account exists, a reset link has been sent" };
 
     const user = await User.findOne({ email });
-    if (!user) {
+    // Deleted accounts get the same generic answer — no reset, no enumeration.
+    if (!user || user.deletedAt) {
       return res.status(200).json(genericResponse);
     }
 
@@ -250,7 +261,8 @@ exports.resetPassword = async (req, res) => {
     // Token is stored hashed — hash the presented token before lookup
     const user = await User.findOne({
       resetPasswordToken: crypto.createHash("sha256").update(token).digest("hex"),
-      resetPasswordExpires: { $gt: Date.now() }
+      resetPasswordExpires: { $gt: Date.now() },
+      deletedAt: null
     });
 
     if (!user) {
