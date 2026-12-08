@@ -78,7 +78,7 @@ const config = {
   // ✅ HTTPS: production serves TLS with these files, development stays plain HTTP.
   ssl: {
     certPath: process.env.SSL_CERT_PATH || path.join(CERTS_DIR, 'cert.pem'),
-    keyPath: process.env.SSL_KEY_PATH || path.join(CERTS_DIR, 'key.pem')
+    keyPath: process.env.SSL_KEY_PATH || path.join(CERTS_DIR, 'key.key')
   },
 
   // Auth

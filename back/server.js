@@ -30,7 +30,7 @@ function createAppServer() {
     if (!fs.existsSync(file)) {
       throw new Error(
         `❌ HTTPS ${label} not found at ${file}. ` +
-        "Add the files to back/src/certs (cert.pem, key.pem) or set SSL_CERT_PATH / SSL_KEY_PATH."
+        "Add the files to back/src/certs (cert.pem, key.key) or set SSL_CERT_PATH / SSL_KEY_PATH."
       );
     }
   });
