@@ -182,6 +182,12 @@ export class AdminDashboardComponent implements OnInit {
   selectedAvatar: File | null = null;
   avatarPreview: string | null = null;
 
+  // Password (same self-service change as the learner/trainer dashboards)
+  passwordData = { currentPassword: '', newPassword: '', confirmPassword: '' };
+  passwordLoading = false;
+  passwordSuccess = '';
+  passwordError = '';
+
   constructor(
     private statsService: StatsService,
     private authService: AuthService,
@@ -346,6 +352,37 @@ export class AdminDashboardComponent implements OnInit {
       },
       error: (err) => {
         this.profileUpdateError = err.error?.message || "Erreur lors de l'envoi de la photo";
+        this.sync();
+      }
+    });
+  }
+
+  changePassword(): void {
+    if (!this.passwordData.currentPassword || !this.passwordData.newPassword) {
+      this.passwordError = 'Veuillez remplir tous les champs';
+      return;
+    }
+    if (this.passwordData.newPassword !== this.passwordData.confirmPassword) {
+      this.passwordError = 'Les mots de passe ne correspondent pas';
+      return;
+    }
+    this.passwordLoading = true;
+    this.passwordError = '';
+    this.passwordSuccess = '';
+    this.http.put(`${this.apiUrl}/auth/change-password`, {
+      currentPassword: this.passwordData.currentPassword,
+      newPassword: this.passwordData.newPassword
+    }).subscribe({
+      next: () => {
+        this.passwordLoading = false;
+        this.passwordSuccess = 'Mot de passe modifié';
+        this.passwordData = { currentPassword: '', newPassword: '', confirmPassword: '' };
+        this.sync();
+        setTimeout(() => { this.passwordSuccess = ''; this.sync(); }, 3000);
+      },
+      error: (err) => {
+        this.passwordLoading = false;
+        this.passwordError = err.error?.message || 'Erreur lors du changement de mot de passe';
         this.sync();
       }
     });

@@ -210,6 +210,45 @@
               </span>
             </button>
           </div>
+
+          <div style="background: white; border-radius: 20px; padding: 24px; margin-top: 16px;
+            border: 1px solid #f0f0f0; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+            <h5 class="mb-4" style="font-weight: 700; color: #1e293b;">
+              <i class="bx bx-lock-alt"></i> Changer le mot de passe
+            </h5>
+            <div *ngIf="passwordSuccess" class="alert alert-success">{{ passwordSuccess }}</div>
+            <div *ngIf="passwordError" class="alert alert-danger">{{ passwordError }}</div>
+            <div class="mb-3">
+              <label style="font-size: 13px; font-weight: 600; color: #374151;">Mot de passe actuel *</label>
+              <input type="password" class="form-control mt-1" placeholder="Mot de passe actuel"
+                [(ngModel)]="passwordData.currentPassword"
+                style="border-radius: 10px; border: 1.5px solid #e2e8f0; padding: 12px 15px; font-size: 14px;">
+            </div>
+            <div class="mb-3">
+              <label style="font-size: 13px; font-weight: 600; color: #374151;">Nouveau mot de passe *</label>
+              <input type="password" class="form-control mt-1"
+                placeholder="Min 8 caractères, 1 majuscule, 1 chiffre"
+                [(ngModel)]="passwordData.newPassword"
+                style="border-radius: 10px; border: 1.5px solid #e2e8f0; padding: 12px 15px; font-size: 14px;">
+            </div>
+            <div class="mb-4">
+              <label style="font-size: 13px; font-weight: 600; color: #374151;">Confirmer le nouveau mot de passe *</label>
+              <input type="password" class="form-control mt-1" placeholder="Confirmer le nouveau mot de passe"
+                [(ngModel)]="passwordData.confirmPassword"
+                style="border-radius: 10px; border: 1.5px solid #e2e8f0; padding: 12px 15px; font-size: 14px;">
+            </div>
+            <button (click)="changePassword()" [disabled]="passwordLoading"
+              style="width: 100%; padding: 13px; border: none; border-radius: 10px;
+                font-size: 15px; font-weight: 600; color: white; cursor: pointer;
+                background: linear-gradient(135deg, #f59e0b, #ef4444);
+                box-shadow: 0 4px 15px rgba(245,158,11,0.4);"
+              [style.opacity]="passwordLoading ? '0.7' : '1'">
+              <span *ngIf="!passwordLoading"><i class="bx bx-lock-alt"></i> Changer le mot de passe</span>
+              <span *ngIf="passwordLoading">
+                <span class="spinner-border spinner-border-sm me-2"></span>Modification...
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
