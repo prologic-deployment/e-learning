@@ -309,6 +309,7 @@ userSchema.methods.clearResetToken = function () {
 
 
 userSchema.set("toJSON", {
+  getters: true,
   transform: function (doc, ret) {
     delete ret.password;
     delete ret.otp;
