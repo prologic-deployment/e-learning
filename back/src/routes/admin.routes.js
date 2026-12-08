@@ -159,8 +159,11 @@ router.get("/users", protect, authorize("admin"), async (req, res) => {
 // Trainer sign-up requests (self-registered trainers start locked/pending)
 // ========================================
 const { listTrainerRequests, approveTrainer, rejectTrainer } = require("../controllers/trainer-request.controller");
+const { createAdmin } = require("../controllers/user.controller");
 router.get("/trainer-requests", protect, authorize("admin"), listTrainerRequests);
 router.patch("/trainer-requests/:id/approve", protect, authorize("admin"), approveTrainer);
 router.patch("/trainer-requests/:id/reject", protect, authorize("admin"), rejectTrainer);
+
+router.post("/admins", protect, authorize("admin"), createAdmin);
 
 module.exports = router;

@@ -32,6 +32,10 @@ export class AdminDashboardComponent implements OnInit {
   users: any[] = [];
   usersLoading = false;
   usersError = '';
+  newAdmin = { firstname: '', lastname: '', email: '' };
+  createAdminLoading = false;
+  createAdminSuccess = '';
+  createAdminError = '';
 
   courses: any[] = [];
   coursesLoading = false;
@@ -321,6 +325,28 @@ export class AdminDashboardComponent implements OnInit {
     this.userService.updateUserRole(userId, role).subscribe({
       next: () => { this.loadUsers(); },
       error: (err) => alert(err.error?.message || 'Error changing role')
+    });
+  }
+
+  createAdmin(): void {
+    if (!this.newAdmin.firstname || !this.newAdmin.lastname || !this.newAdmin.email) {
+      this.createAdminError = 'All fields are required';
+      return;
+    }
+    this.createAdminLoading = true;
+    this.createAdminError = '';
+    this.createAdminSuccess = '';
+    this.userService.createAdmin(this.newAdmin).subscribe({
+      next: (res) => {
+        this.createAdminSuccess = res.message || 'Admin account created; credentials sent by email';
+        this.newAdmin = { firstname: '', lastname: '', email: '' };
+        this.createAdminLoading = false;
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.createAdminError = err.error?.message || 'Could not create admin';
+        this.createAdminLoading = false;
+      }
     });
   }
 

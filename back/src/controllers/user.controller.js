@@ -219,3 +219,74 @@ exports.updateAvatar = async (req, res) => {
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
+
+// ================= CREATE ADMIN ACCOUNT (admin only) =================
+const crypto = require("crypto");
+
+function generateTempPassword() {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnpqrstuvwxyz";
+  const digits = "23456789";
+  const all = upper + lower + digits;
+  let pwd = "";
+  pwd += upper[Math.floor(Math.random() * upper.length)];
+  pwd += lower[Math.floor(Math.random() * lower.length)];
+  pwd += digits[Math.floor(Math.random() * digits.length)];
+  for (let i = 0; i < 9; i++) pwd += all[Math.floor(Math.random() * all.length)];
+  // shuffle
+  return pwd.split("").sort(() => Math.random() - 0.5).join("");
+}
+
+exports.createAdmin = async (req, res) => {
+  try {
+    const { firstname, lastname, email } = req.body || {};
+    if (!firstname || !lastname || !email) {
+      return res.status(400).json({ message: "firstname, lastname and email are required" });
+    }
+
+    const existing = await User.findOne({ email: String(email).toLowerCase().trim() });
+    if (existing) {
+      return res.status(409).json({ message: "An account with this email already exists" });
+    }
+
+    const password = generateTempPassword();
+
+    const user = await User.create({
+      firstname: String(firstname).trim(),
+      lastname: String(lastname).trim(),
+      email: String(email).toLowerCase().trim(),
+      dateOfBirth: new Date("1990-01-01"),
+      password,
+      role: "admin",
+      approvalStatus: "approved",
+      isActive: true
+    });
+
+    // Send credentials by email (best-effort: account is created even if SMTP fails)
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: "Your Prologic Academy admin account",
+        html: `
+          <h1 style="margin:0 0 14px; font-size:22px; line-height:1.3;">Welcome to Prologic Academy</h1>
+          <p style="margin:0 0 18px;">An administrator account has been created for you. Use the credentials below to sign in:</p>
+          <div style="margin:0 0 18px; padding:18px; background:#EEF2FA; border:1px solid #B9C8EE; border-radius:12px;">
+            <p style="margin:0 0 8px;"><strong>Email:</strong> ${user.email}</p>
+            <p style="margin:0;"><strong>Password:</strong> ${password}</p>
+          </div>
+          <p style="margin:0 0 18px;">Please change your password after your first sign-in.</p>
+          <p style="margin:0;"><a href="${config.frontendUrl}/profile-authentication">Sign in to Prologic Academy</a></p>
+        `
+      });
+    } catch (e) {
+      console.log("❌ Erreur envoi mail credentials:", e);
+    }
+
+    res.status(201).json({
+      message: "Admin account created; credentials sent by email",
+      user: { id: user._id, firstname: user.firstname, lastname: user.lastname, email: user.email, role: user.role }
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};

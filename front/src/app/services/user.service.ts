@@ -32,4 +32,9 @@ export class UserService {
     return this.http.post(`${this.apiUrl}/users/create-trainer`, data);
   }
 
+  // Créer un admin
+  createAdmin(data: any): Observable<any> {
+    return this.http.post(`${this.apiUrl}/admin/admins`, data);
+  }
+
 }
