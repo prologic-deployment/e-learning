@@ -72,7 +72,7 @@ exports.getLessonsByCourse = async (req, res) => {
   try {
     const role = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
     const isOwner = req.course && req.course.trainer.toString() === req.user._id.toString();
-    const isStaff = role === "admin" || role === "manager" || isOwner;
+    const isStaff = role === "admin" || isOwner;
 
     // ✅ ANSWER KEY POLICY: only the course OWNER or an admin receives
     // correctAnswer (needed to edit quizzes). It is select:false in the schema,
@@ -104,7 +104,7 @@ exports.getLessonById = async (req, res) => {
   try {
     const role = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
     const isOwner = req.course && req.course.trainer.toString() === req.user._id.toString();
-    const isStaff = role === "admin" || role === "manager" || isOwner;
+    const isStaff = role === "admin" || isOwner;
 
     // ✅ Same answer-key policy as getLessonsByCourse (owner/admin only)
     let query = Lesson.findById(req.params.id);

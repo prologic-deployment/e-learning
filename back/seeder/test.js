@@ -394,8 +394,6 @@ async function run({ usersOnly = false } = {}) {
 function printAccounts() {
   log(COLORS.dim, 'Test accounts (password shown after each email):');
   log(COLORS.dim, '  admin@test.com        Admin123     → full admin');
-  log(COLORS.dim, '  manager1@test.com     Manager123   → team of 3 learners');
-  log(COLORS.dim, '  manager2@test.com     Manager123   → team of 3 learners');
   log(COLORS.dim, '  trainer1@test.com     Trainer123   → Node, React + Cybersecurity courses');
   log(COLORS.dim, '  trainer2@test.com     Trainer123   → Docker, Linux + Networking (paid)');
   log(COLORS.dim, '  trainer3@test.com     Trainer123   → ML course (paid)');

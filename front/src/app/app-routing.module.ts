@@ -27,7 +27,6 @@ import { VerifyCertificateComponent } from './components/pages/verify-certificat
 import { CheckoutPageComponent } from './components/pages/checkout-page/checkout-page.component';
 import { ResetPasswordComponent } from './components/pages/reset-password/reset-password.component';
 import { AdminDashboardComponent } from './components/pages/dashboard/admin-dashboard/admin-dashboard.component';
-import { ManagerDashboardComponent } from './components/pages/dashboard/manager-dashboard/manager-dashboard.component';
 import { TrainerDashboardComponent } from './components/pages/dashboard/trainer-dashboard/trainer-dashboard.component';
 import { UserDashboardComponent } from './components/pages/dashboard/user-dashboard/user-dashboard.component';
 import { NotFoundPageComponent } from './components/pages/not-found-page/not-found-page.component';
@@ -83,12 +82,6 @@ const routes: Routes = [
     component: AdminDashboardComponent,
     canActivate: [AuthGuard, RoleGuard],
     data: { roles: ['admin'] }
-  },
-  {
-    path: 'manager-dashboard',
-    component: ManagerDashboardComponent,
-    canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['manager'] }
   },
   {
     path: 'trainer-dashboard',

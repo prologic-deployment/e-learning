@@ -22,7 +22,7 @@ router.get("/download", protect, downloadCV);
 // Infos personnelles
 router.post("/", protect, upload.single("photo"), saveCV);
 router.get("/me", protect, getMyCV);
-router.get("/user/:userId", protect, authorize("admin", "manager"), getCVByUser);
+router.get("/user/:userId", protect, authorize("admin"), getCVByUser);
 
 // Expériences
 router.post("/experience", protect, addExperience);

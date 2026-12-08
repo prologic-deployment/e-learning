@@ -16,9 +16,6 @@ export class StatsService {
     return this.http.get(`${this.apiUrl}/stats/admin`);
   }
 
-  getManagerStats(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/stats/manager`);
-  }
 
   getTrainerStats(): Observable<any> {
     return this.http.get(`${this.apiUrl}/stats/trainer`);

@@ -11,10 +11,7 @@ const SCENARIOS = {
    * Manager → team member assignments (employee email belongs to manager email).
    * user7@test.com is intentionally left without a manager.
    */
-  teams: [
-    { manager: 'manager1@test.com', members: ['user1@test.com', 'user2@test.com', 'user3@test.com'] },
-    { manager: 'manager2@test.com', members: ['user4@test.com', 'user5@test.com', 'user6@test.com'] }
-  ],
+  teams: [],
 
   /**
    * Enrollments with progress states.

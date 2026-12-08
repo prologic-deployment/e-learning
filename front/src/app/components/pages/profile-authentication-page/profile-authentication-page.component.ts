@@ -138,8 +138,7 @@ export class ProfileAuthenticationPageComponent implements OnInit {
 
     // ✅ Every role lands on its own dashboard right after sign-in
     const target = role === 'admin' ? '/admin-dashboard'
-      : role === 'manager' ? '/manager-dashboard'
-      : role === 'trainer' ? '/trainer-dashboard'
+            : role === 'trainer' ? '/trainer-dashboard'
       : '/dashboard';
     this.router.navigate([target]).finally(done);
   }

@@ -44,7 +44,7 @@ exports.updateProfile = async (req, res) => {
 };
 
 // ================= UPDATE ROLE / STATUS (admin only) =================
-const ALLOWED_ROLES = ["user", "trainer", "manager", "admin"];
+const ALLOWED_ROLES = ["user", "trainer", "admin"];
 
 exports.updateUserRole = async (req, res) => {
   try {
@@ -197,58 +197,6 @@ exports.createTrainer = async (req, res) => {
   }
 };
 
-exports.createManager = async (req, res) => {
-  try {
-    const role = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
-    if (role !== "admin") {
-      return res.status(403).json({ message: "Access denied" });
-    }
-
-    const { firstname, lastname, email, password, dateOfBirth } = req.body;
-
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "Email already exists" });
-    }
-
-    const manager = new User({
-      firstname, lastname, email, password,
-      role: "manager", dateOfBirth
-    });
-
-    await manager.save();
-
-    // 📧 Email credentials — link instead of raw password when possible
-    await sendEmail({
-      to: email,
-      subject: "🎓 Bienvenue — Vos identifiants Manager",
-      html: `
-        <h2>Bienvenue ${firstname} ${lastname} ! 👋</h2>
-        <p>Votre compte <strong>Manager</strong> a été créé sur la plateforme E-Learning.</p>
-        <div style="background:#f5f5f5;padding:20px;border-radius:8px;margin:20px 0;">
-          <h3>🔐 Vos identifiants de connexion</h3>
-          <p><strong>Email :</strong> ${email}</p>
-          <p><strong>Mot de passe temporaire :</strong> ${password}</p>
-        </div>
-        <p style="color:red;">⚠️ Ce mot de passe est temporaire — changez-le dès la première connexion !</p>
-        <a href="${config.frontendUrl}/profile-authentication" 
-           style="background:#0032A1;color:#FFFFFF;padding:14px 26px;text-decoration:none;border-radius:10px;display:inline-block;font-weight:700;">
-          🚀 Se connecter
-        </a>
-      `
-    });
-
-    res.status(201).json({
-      message: "Manager created successfully",
-      manager: {
-        id: manager._id, firstname: manager.firstname,
-        lastname: manager.lastname, email: manager.email, role: manager.role
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-};
 
 exports.updateAvatar = async (req, res) => {
   try {

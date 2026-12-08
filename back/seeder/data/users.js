@@ -19,30 +19,7 @@ const USERS = {
     isActive: true
   },
 
-  managers: [
-    {
-      firstname: 'Ahmed',
-      lastname: 'Manager',
-      email: 'manager1@test.com',
-      dateOfBirth: new Date('1985-05-10'),
-      password: 'Manager123',
-      role: ['manager'],
-      phone: '+21620000001',
-      address: 'Sousse, Tunisia',
-      isActive: true
-    },
-    {
-      firstname: 'Sami',
-      lastname: 'Ben Salah',
-      email: 'manager2@test.com',
-      dateOfBirth: new Date('1982-11-20'),
-      password: 'Manager123',
-      role: ['manager'],
-      phone: '+21620000002',
-      address: 'Monastir, Tunisia',
-      isActive: true
-    }
-  ],
+  managers: [],
 
   trainers: [
     {

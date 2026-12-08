@@ -141,20 +141,11 @@ exports.setDeadline = async (req, res) => {
     const { enrollmentId, deadline } = req.body;
 
     const enrollment = await Enrollment.findById(enrollmentId)
-      .populate("user", "firstname email manager")
+      .populate("user", "firstname email")
       .populate("course", "title");
 
     if (!enrollment) {
       return res.status(404).json({ message: "Enrollment not found" });
-    }
-
-    // ✅ SCOPING FIX: managers may only set deadlines inside their own team
-    const userRole = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
-    if (userRole === "manager") {
-      const memberManagerId = enrollment.user.manager?.toString();
-      if (memberManagerId !== req.user._id.toString()) {
-        return res.status(403).json({ message: "This learner is not in your team" });
-      }
     }
 
     enrollment.deadline = new Date(deadline);

@@ -11,15 +11,13 @@ const { login, makeApi, check, summary } = require('./helpers/e2e');
 
 (async () => {
   console.log('--- Logging in seeded roles ---');
-  const [adminTok, trainerTok, managerTok] = await Promise.all([
+  const [adminTok, trainerTok] = await Promise.all([
     login('admin@test.com', 'Admin123'),
-    login('trainer1@test.com', 'Trainer123'),
-    login('manager1@test.com', 'Manager123')
+    login('trainer1@test.com', 'Trainer123')
   ]);
   const admin = makeApi(adminTok);
   const trainer = makeApi(trainerTok);
-  const manager = makeApi(managerTok);
-  check('Staff roles login (admin/trainer/manager)', true);
+  check('Staff roles login (admin/trainer)', true);
 
   // ---------- TRAINER: build the course ----------
   console.log('\n--- TRAINER: course → lessons → quizzes → exam ---');
@@ -219,10 +217,6 @@ const { login, makeApi, check, summary } = require('./helpers/e2e');
   check('Trainer sees quiz/exam results (scoped)', results.status === 200 &&
     (results.body?.results || []).some(r => r.course?._id === courseId),
     `status=${results.status} total=${results.body?.total}`);
-  const team = await manager('GET', '/api/managers/team');
-  const teamProg = await manager('GET', '/api/managers/team-progress');
-  check('Manager dashboards respond (team/team-progress)', team.status === 200 && teamProg.status === 200,
-    `team=${team.status} progress=${teamProg.status}`);
 
   // ---------- ADMIN: role validation guard (M2 fix) ----------
   console.log('\n--- ADMIN: role update validation ---');

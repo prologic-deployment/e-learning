@@ -135,16 +135,14 @@ export class AdminDashboardComponent implements OnInit {
   finalExamSuccess = '';
   finalExamError = '';
 
-  managers: any[] = [];
   assignUserId = '';
-  assignManagerId = '';
   assignUserSuccess = '';
   assignUserError = '';
   assignUserLoading = false;
 
   newStaff = {
     firstname: '', lastname: '', email: '',
-    password: '', dateOfBirth: '', role: 'manager'
+    password: '', dateOfBirth: '', role: 'trainer'
   };
   createStaffLoading = false;
   createStaffSuccess = '';
@@ -210,7 +208,6 @@ export class AdminDashboardComponent implements OnInit {
 
     if (tab === 'assign') {
       if (this.users.length === 0) this.loadUsers();
-      this.loadManagers();
     }
 
     if (tab === 'reviews') this.loadReviews();
@@ -677,39 +674,6 @@ export class AdminDashboardComponent implements OnInit {
     });
   }
 
-  loadManagers(): void {
-    this.userService.getAllUsers().subscribe({
-      next: (data) => { this.managers = data.filter((u: any) => u.role === 'manager'); },
-      error: () => {}
-    });
-  }
-
-  assignUserToManager(): void {
-    if (!this.assignUserId || !this.assignManagerId) {
-      this.assignUserError = 'Please select a user and a manager !';
-      return;
-    }
-    this.assignUserLoading = true;
-    this.assignUserError = '';
-    this.assignUserSuccess = '';
-    this.http.post(`${this.apiUrl}/managers/assign-user`, {
-      userId: this.assignUserId,
-      managerId: this.assignManagerId
-    }).subscribe({
-      next: () => {
-        this.assignUserLoading = false;
-        this.assignUserSuccess = 'User assigned to manager successfully ! ';
-        this.assignUserId = '';
-        this.assignManagerId = '';
-        this.loadUsers();
-      },
-      error: (err) => {
-        this.assignUserLoading = false;
-        this.assignUserError = err.error?.message || 'Error assigning user';
-      }
-    });
-  }
-
   loadReviews(): void {
     this.reviewsLoading = true;
     this.reviewsError = '';
@@ -796,7 +760,6 @@ export class AdminDashboardComponent implements OnInit {
       body: [
         ['Total Users', this.stats.overview.totalUsers],
         ['Total Trainers', this.stats.overview.totalTrainers],
-        ['Total Managers', this.stats.overview.totalManagers],
         ['Total Courses', this.stats.overview.totalCourses],
         ['Approved Courses', this.stats.overview.approvedCourses],
         ['Pending Courses', this.stats.overview.pendingCourses],
@@ -823,7 +786,6 @@ export class AdminDashboardComponent implements OnInit {
       ['Metric', 'Value'],
       ['Total Users', this.stats.overview.totalUsers],
       ['Total Trainers', this.stats.overview.totalTrainers],
-      ['Total Managers', this.stats.overview.totalManagers],
       ['Total Courses', this.stats.overview.totalCourses],
       ['Approved Courses', this.stats.overview.approvedCourses],
       ['Pending Courses', this.stats.overview.pendingCourses],
@@ -845,24 +807,6 @@ export class AdminDashboardComponent implements OnInit {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(coursesData), 'Top Courses');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(usersData), 'Users');
     XLSX.writeFile(wb, `activity_report_${new Date().toISOString().split('T')[0]}.xlsx`);
-  }
-
-  createStaff(): void {
-    this.createStaffLoading = true;
-    this.createStaffError = '';
-    this.createStaffSuccess = '';
-    this.http.post(`${this.apiUrl}/users/managers`, this.newStaff).subscribe({
-      next: () => {
-        this.createStaffLoading = false;
-        this.createStaffSuccess = 'Manager created successfully ! ';
-        this.newStaff = { firstname: '', lastname: '', email: '', password: '', dateOfBirth: '', role: 'manager' };
-        this.loadUsers();
-      },
-      error: (err) => {
-        this.createStaffLoading = false;
-        this.createStaffError = err.error?.message || 'Error creating manager';
-      }
-    });
   }
 
   logout(): void {

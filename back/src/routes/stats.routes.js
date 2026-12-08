@@ -5,7 +5,6 @@ const { cacheConfig } = require("../middlewares/cache.middleware");
 const {
   getPublicStats,
   getAdminStats,
-  getManagerStats,
   getTrainerStats
 } = require("../controllers/stats.controller");
 
@@ -13,7 +12,6 @@ const {
 router.get("/public", cacheConfig.short, getPublicStats);
 
 router.get("/admin", protect, authorize("admin"), getAdminStats);
-router.get("/manager", protect, authorize("manager"), getManagerStats);
 router.get("/trainer", protect, authorize("trainer"), getTrainerStats);
 
 module.exports = router;

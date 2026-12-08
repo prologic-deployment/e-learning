@@ -18,7 +18,7 @@ export class StaffRedirectGuard implements CanActivate {
   private learnerOnlyRoutes = ['/cart', '/checkout', '/cv'];
 
   // Staff roles that are NOT allowed into learner-only areas
-  private staffLockedRoles = ['admin', 'manager'];
+  private staffLockedRoles = ['admin'];
 
   constructor(private authService: AuthService, private router: Router) {}
 
@@ -27,7 +27,7 @@ export class StaffRedirectGuard implements CanActivate {
     if (!user) return true; // pas connecté → laisser passer (AuthGuard gère ça)
 
     const role = user.role;
-    const staffRoles = ['admin', 'trainer', 'manager'];
+    const staffRoles = ['admin', 'trainer'];
     if (!staffRoles.includes(role)) return true; // user normal → libre
 
     // Learner-only areas stay off-limits for admins and managers
@@ -50,7 +50,6 @@ export class StaffRedirectGuard implements CanActivate {
     const dashboardRoutes: Record<string, string> = {
       admin: '/admin-dashboard',
       trainer: '/trainer-dashboard',
-      manager: '/manager-dashboard'
     };
     return dashboardRoutes[role] || '/';
   }

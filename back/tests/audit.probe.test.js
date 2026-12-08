@@ -6,19 +6,17 @@ const { login, makeApi, check, summary } = require('./helpers/e2e');
 
 (async () => {
   console.log('--- Logging in all roles ---');
-  let admin, trainer, manager, user;
+  let admin, trainer, user;
   try {
-    const [a, t, m, u] = await Promise.all([
+    const [a, t, u] = await Promise.all([
       login('admin@test.com', 'Admin123'),
       login('trainer1@test.com', 'Trainer123'),
-      login('manager1@test.com', 'Manager123'),
       login('user1@test.com', 'User1234')
     ]);
     admin = makeApi(a);
     trainer = makeApi(t);
-    manager = makeApi(m);
     user = makeApi(u);
-    check('All 4 roles can login', true);
+    check('All 3 roles can login', true);
   } catch (e) {
     console.log('❌ Login failed:', e.message);
     process.exit(1);
@@ -153,15 +151,10 @@ const { login, makeApi, check, summary } = require('./helpers/e2e');
   check('USER cannot create course (403)', (await user('POST', '/api/courses', { title: 'X', description: 'Y' })).status === 403);
   check('USER cannot list trainer courses (403)', (await user('GET', '/api/courses/trainer/all')).status === 403);
   check('USER cannot submit quiz-create (403)', (await user('POST', '/api/quiz/lesson/000000000000000000000000', {})).status === 403);
-  check('MANAGER cannot approve course (403)', (await manager('PUT', `/api/courses/${target?._id || 'x'}/approve`, {})).status === 403);
   check('TRAINER cannot see admin stats (403)', (await trainer('GET', '/api/stats/admin')).status === 403);
   const noauth = makeApi('invalid.token.here');
   check('Bad token rejected 401', (await noauth('GET', '/api/enrollments/me')).status === 401);
 
-  console.log('\n--- F. Manager endpoints sanity ---');
-  check('GET /managers/team (manager)', (await manager('GET', '/api/managers/team')).status === 200);
-  check('GET /managers/team-progress (manager)', (await manager('GET', '/api/managers/team-progress')).status === 200);
-  check('GET /stats/manager (manager)', (await manager('GET', '/api/stats/manager')).status === 200);
 
   const failed = summary('AUDIT PROBE');
   process.exit(failed > 0 ? 1 : 0);

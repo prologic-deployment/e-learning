@@ -27,9 +27,6 @@ export class RoleGuard implements CanActivate {
         case 'admin':
           this.router.navigate(['/admin-dashboard']);
           break;
-        case 'manager':
-          this.router.navigate(['/manager-dashboard']);
-          break;
         case 'trainer':
           this.router.navigate(['/trainer-dashboard']);
           break;

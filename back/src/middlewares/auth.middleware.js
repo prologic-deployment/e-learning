@@ -155,11 +155,6 @@ const requireCourseAccess = (options = {}) => {
         return next();
       }
 
-      // Managers supervise their teams — allow course overview access
-      if (userRole === "manager") {
-        return next();
-      }
-
       const enrolled = await Enrollment.exists({ user: req.user._id, course: course._id });
       if (enrolled) return next();
 

@@ -43,7 +43,7 @@ validate: {
     },
     role: [{
       type: String,
-      enum: ["user", "trainer", "admin", "manager"],
+      enum: ["user", "trainer", "admin"],
       default: "user"
     }],
     isActive: {
@@ -59,13 +59,6 @@ validate: {
       default: "approved"
     },
     approvalDecidedAt: { type: Date, default: null },
-    manager: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      default: null
-    },
-
-
     phone: {
       type: String,
       get: function(v) {

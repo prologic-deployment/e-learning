@@ -233,7 +233,7 @@ exports.getCourseById = async (req, res) => {
       return res.status(200).json({ ...plain, isPurchased: false, isEnrolled: false });
     }
 
-    const isStaff = userRole === "admin" || userRole === "manager" ||
+    const isStaff = userRole === "admin" ||
       course.trainer._id.toString() === req.user._id.toString();
 
     if (isStaff) {

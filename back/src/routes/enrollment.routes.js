@@ -21,6 +21,6 @@ router.put("/:id/progress", protect, updateProgress);
 router.post("/:courseId/enroll", protect, enrollInCourse);
 
 // Manager/Admin — définir une deadline
-router.patch("/deadline", protect, authorize("manager", "admin"), setDeadline);
+router.patch("/deadline", protect, authorize("admin"), setDeadline);
 
 module.exports = router;

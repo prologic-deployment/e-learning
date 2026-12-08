@@ -195,7 +195,7 @@ router.get("/certificate/:id", protect, async (req, res) => {
 
     const role = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
     const isOwner = certificate.user.toString() === req.user._id.toString();
-    const isStaff = role === "admin" || role === "manager";
+    const isStaff = role === "admin";
     if (!isOwner && !isStaff) {
       return res.status(403).json({ success: false, message: "Access denied" });
     }

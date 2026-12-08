@@ -34,7 +34,6 @@ exports.getAdminStats = async (req, res) => {
     const [
       totalUsers,
       totalTrainers,
-      totalManagers,
       totalCourses,
       approvedCourses,
       pendingCourses,
@@ -45,7 +44,6 @@ exports.getAdminStats = async (req, res) => {
     ] = await Promise.all([
       User.countDocuments({ role: "user" }),
       User.countDocuments({ role: "trainer" }),
-      User.countDocuments({ role: "manager" }),
       Course.countDocuments(),
       Course.countDocuments({ isApproved: true }),
       Course.countDocuments({ isApproved: false }),
@@ -122,7 +120,6 @@ exports.getAdminStats = async (req, res) => {
       overview: {
         totalUsers,
         totalTrainers,
-        totalManagers,
         totalCourses,
         approvedCourses,
         pendingCourses,
@@ -138,83 +135,6 @@ exports.getAdminStats = async (req, res) => {
       topCourses,
       enrollmentsByMonth,
       usersByMonth
-    });
-  } catch (error) {
-    res.status(500).json({ message: "Server error", error: error.message });
-  }
-};
-
-// ========================================
-// DASHBOARD MANAGER
-// ========================================
-exports.getManagerStats = async (req, res) => {
-  try {
-    // Récupérer l'équipe du manager
-    const team = await User.find({
-      manager: req.user._id,
-      role: "user"
-    }).select("firstname lastname email avatar");
-
-    const teamIds = team.map(u => u._id);
-
-    // Enrollments de l'équipe
-    const teamEnrollments = await Enrollment.find({
-      user: { $in: teamIds }
-    }).populate("course", "title")
-      .populate("user", "firstname lastname email avatar");
-
-    // Stats globales équipe
-    const totalEnrollments = teamEnrollments.length;
-    const completedEnrollments = teamEnrollments.filter(e => e.completed).length;
-    const averageProgress = totalEnrollments > 0
-      ? Math.round(
-          teamEnrollments.reduce((acc, e) => acc + e.progress, 0) / totalEnrollments
-        )
-      : 0;
-
-    // Progression par membre
-    const memberStats = team.map(member => {
-      const memberEnrollments = teamEnrollments.filter(
-        e => e.user._id.toString() === member._id.toString()
-      );
-
-      const completed = memberEnrollments.filter(e => e.completed).length;
-      const avgProgress = memberEnrollments.length > 0
-        ? Math.round(
-            memberEnrollments.reduce((acc, e) => acc + e.progress, 0) /
-            memberEnrollments.length
-          )
-        : 0;
-
-      return {
-        user: member,
-        totalCourses: memberEnrollments.length,
-        completedCourses: completed,
-        averageProgress: avgProgress,
-        enrollments: memberEnrollments
-      };
-    });
-
-    // Cours avec deadline dépassée
-    const overdueEnrollments = await Enrollment.find({
-      user: { $in: teamIds },
-      deadline: { $lt: new Date() },
-      completed: false
-    }).populate("user", "firstname lastname email")
-      .populate("course", "title");
-
-    res.status(200).json({
-      overview: {
-        teamSize: team.length,
-        totalEnrollments,
-        completedEnrollments,
-        completionRate: totalEnrollments > 0
-          ? Math.round((completedEnrollments / totalEnrollments) * 100)
-          : 0,
-        averageProgress
-      },
-      memberStats,
-      overdueEnrollments
     });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });

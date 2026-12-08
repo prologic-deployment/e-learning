@@ -61,16 +61,6 @@ const ROLE_MENUS: { [role: string]: { title: string; items: MenuItem[] }[] } = {
       { label: 'Profile & settings', icon: 'bx bx-cog', route: '/trainer-dashboard', tab: 'profile' }
     ]}
   ],
-  manager: [
-    { title: 'My team', items: [
-      { label: 'Team statistics', icon: 'bx bx-bar-chart-alt-2', route: '/manager-dashboard', tab: 'stats' },
-      { label: 'Assign courses', icon: 'bx bx-transfer-alt', route: '/manager-dashboard', tab: 'assign' },
-      { label: 'Overdue', icon: 'bx bx-time-five', route: '/manager-dashboard', tab: 'overdue' }
-    ]},
-    { title: 'Account', items: [
-      { label: 'Profile & settings', icon: 'bx bx-cog', route: '/manager-dashboard', tab: 'profile' }
-    ]}
-  ]
 };
 
 @Component({
@@ -211,7 +201,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   get roleLabel(): string {
     const role = Array.isArray(this.currentUser?.role) ? this.currentUser.role[0] : this.currentUser?.role;
-    return ({ user: 'Learner', admin: 'Administrator', trainer: 'Trainer', manager: 'Manager' } as any)[role] || 'Member';
+    return ({ user: 'Learner', admin: 'Administrator', trainer: 'Trainer' } as any)[role] || 'Member';
   }
 
   toggleCategoryMenu(): void {
@@ -229,7 +219,6 @@ export class NavbarComponent implements OnInit, OnDestroy {
     const role = this.authService.getRole();
     switch (role) {
       case 'admin': return '/admin-dashboard';
-      case 'manager': return '/manager-dashboard';
       case 'trainer': return '/trainer-dashboard';
       default: return '/dashboard';
     }
