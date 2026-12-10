@@ -492,6 +492,15 @@ export class AdminDashboardComponent implements OnInit {
     }
   }
 
+  restoreUser(userId: string): void {
+    if (confirm('Restaurer cet utilisateur ? Le compte sera réactivé.')) {
+      this.userService.restoreUser(userId).subscribe({
+        next: () => { this.loadUsers(); },
+        error: (err) => alert(err.error?.message || 'Error restoring user')
+      });
+    }
+  }
+
   // ✅ Back-office list: all courses incl. PENDING ones (the public catalogue
   // endpoint only returns approved courses, so pending ones never showed here)
   loadCourses(): void {
@@ -533,9 +542,9 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   deleteCourse(courseId: string): void {
-    if (confirm('Are you sure you want to delete this course?')) {
+    if (confirm('Delete this course? It will be moved to the Archived tab and can be restored later.')) {
       this.courseService.deleteCourse(courseId).subscribe({
-        next: () => { this.loadCourses(); },
+        next: () => { this.loadCourses(); this.loadArchivedCourses(); },
         error: (err) => alert(err.error?.message || 'Error deleting course')
       });
     }
@@ -1086,7 +1095,7 @@ export class AdminDashboardComponent implements OnInit {
   archiveCourse(course: any): void {
     if (!confirm(`Archiver le cours "${course.title}" ? Les utilisateurs inscrits perdront l'accès.`)) return;
 
-    this.http.patch(`${this.apiUrl}/courses/${course._id}/archive`, {}).subscribe({
+    this.courseService.archiveCourse(course._id).subscribe({
       next: () => {
         // ✅ Retirer de la liste active
         this.courses = this.courses.filter(c => c._id !== course._id);
@@ -1096,22 +1105,28 @@ export class AdminDashboardComponent implements OnInit {
           isArchived: true,
           archivedAt: new Date()
         });
+        this.sync();
       },
-      error: (err) => console.error(err)
+      error: (err) => alert(err.error?.message || 'Error archiving course')
     });
   }
 
   // ✅ Restaurer un cours archivé
   restoreCourse(courseId: string): void {
-    this.http.patch(`${this.apiUrl}/courses/${courseId}/restore`, {}).subscribe({
+    const course = this.archivedCourses.find(c => c._id === courseId);
+    if (!confirm(`Restaurer le cours "${course?.title || ''}" ?`)) return;
+    this.courseService.restoreCourse(courseId).subscribe({
       next: () => {
-        const course = this.archivedCourses.find(c => c._id === courseId);
         if (course) {
           this.archivedCourses = this.archivedCourses.filter(c => c._id !== courseId);
           this.courses.unshift({ ...course, isArchived: false });
+        } else {
+          this.loadArchivedCourses();
+          this.loadCourses();
         }
+        this.sync();
       },
-      error: (err) => console.error(err)
+      error: (err) => alert(err.error?.message || 'Error restoring course')
     });
   }
 

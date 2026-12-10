@@ -9,6 +9,7 @@ const {
   updateProfile,
   updateUserRole,
   deleteUser,
+  restoreUser,
   createTrainer,
 } = require("../controllers/user.controller");
 
@@ -22,6 +23,7 @@ router.get("/me", protect, (req, res) => {
 // ---------------- ADMIN ONLY ----------------
 router.put("/:id/role", protect, authorize("admin"), updateUserRole);
 router.delete("/:id", protect, authorize("admin"), deleteUser);
+router.patch("/:id/restore", protect, authorize("admin"), restoreUser);
 
 router.post("/create-trainer", protect, authorize("admin"), createTrainer);
 

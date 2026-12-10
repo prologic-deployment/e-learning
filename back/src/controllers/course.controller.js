@@ -517,24 +517,48 @@ exports.getAllCoursesForTrainer = async (req, res) => {
 
 exports.restoreCourse = async (req, res) => {
   try {
-  await Course.findByIdAndUpdate (req.params.id, {
-  isArchived: false,
-  archivedAt: null
-  });
-  res.status(200).json({ message: 'Cours restauré' });
+    const course = await Course.findById(req.params.id).select("+isArchived +archivedAt");
+    if (!course) return res.status(404).json({ message: "Course not found" });
+
+    if (!course.isArchived) {
+      return res.status(400).json({ message: "This course is not archived" });
+    }
+
+    course.isArchived = false;
+    course.archivedAt = null;
+    await course.save();
+
+    await Promise.all([
+      invalidateCache('cache:GET:/api/courses:*'),
+      invalidateCache(`cache:GET:/api/courses/${course._id}:*`)
+    ]);
+
+    res.status(200).json({ message: "Course restored successfully", course });
   } catch (error) {
-  res.status(500).json({ message: config.prodLike ? 'Server error' : error.message });
+    res.status(500).json({ message: config.prodLike ? 'Server error' : error.message });
   }
 };
 
 exports.archiveCourse = async (req, res) => {
   try {
-    await Course.findByIdAndUpdate(req.params.id, {
-      isArchived: true,
-      isApproved: false,
-      archivedAt: new Date()
-    });
-    res.status(200).json({ message: 'Cours archivé' });
+    const course = await Course.findById(req.params.id).select("+isArchived +archivedAt");
+    if (!course) return res.status(404).json({ message: "Course not found" });
+
+    if (course.isArchived) {
+      return res.status(400).json({ message: "This course is already archived" });
+    }
+
+    course.isArchived = true;
+    course.isApproved = false;
+    course.archivedAt = new Date();
+    await course.save();
+
+    await Promise.all([
+      invalidateCache('cache:GET:/api/courses:*'),
+      invalidateCache(`cache:GET:/api/courses/${course._id}:*`)
+    ]);
+
+    res.status(200).json({ message: "Course archived successfully", course });
   } catch (error) {
     res.status(500).json({ message: config.prodLike ? 'Server error' : error.message });
   }

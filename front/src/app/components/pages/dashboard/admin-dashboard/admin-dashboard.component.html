@@ -535,6 +535,14 @@
                       onmouseout="this.style.background='#fef2f2'; this.style.color='#ef4444'">
                       <i class="bx bx-trash"></i>
                     </button>
+                    <button *ngIf="user.deletedAt" (click)="restoreUser(user._id)" title="Restaurer l'utilisateur"
+                      style="padding: 6px 12px; border: 1.5px solid #bbf7d0; border-radius: 8px;
+                        background: #f0fdf4; color: #10b981; font-size: 12px;
+                        font-weight: 600; cursor: pointer;"
+                      onmouseover="this.style.background='#10b981'; this.style.color='white'"
+                      onmouseout="this.style.background='#f0fdf4'; this.style.color='#10b981'">
+                      <i class="bx bx-undo"></i>
+                    </button>
                   </td>
                 </tr>
               </tbody>
@@ -676,12 +684,6 @@
                           display: flex; align-items: center; justify-content: center;"
                         onmouseover="this.style.background='#f59e0b'; this.style.color='white'"
                         onmouseout="this.style.background='#fffbeb'; this.style.color='#f59e0b'"><i class="bx bx-data"></i></button>
-                      <button (click)="deleteCourse(course._id)" title="Supprimer définitivement"
-                        style="width: 32px; height: 32px; border: 1.5px solid #fecaca; border-radius: 8px;
-                          background: #fef2f2; color: #ef4444; font-size: 14px; cursor: pointer;
-                          display: flex; align-items: center; justify-content: center;"
-                        onmouseover="this.style.background='#ef4444'; this.style.color='white'"
-                        onmouseout="this.style.background='#fef2f2'; this.style.color='#ef4444'"><i class="bx bx-trash"></i></button>
                     </div>
                   </td>
                 </tr>
@@ -756,14 +758,6 @@
                       onmouseover="this.style.background='#10b981'; this.style.color='white'"
                       onmouseout="this.style.background='#f0fdf4'; this.style.color='#10b981'">
                       <i class="bx bx-recycle"></i> Restaurer
-                    </button>
-                    <button (click)="deleteCourse(course._id)" title="Supprimer définitivement"
-                      style="padding: 6px 14px; border: 1.5px solid #fecaca; border-radius: 8px;
-                        background: #fef2f2; color: #ef4444; font-size: 12px;
-                        font-weight: 600; cursor: pointer;"
-                      onmouseover="this.style.background='#ef4444'; this.style.color='white'"
-                      onmouseout="this.style.background='#fef2f2'; this.style.color='#ef4444'">
-                      <i class="bx bx-trash"></i> Supprimer
                     </button>
                   </div>
                 </td>

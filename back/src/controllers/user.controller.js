@@ -135,6 +135,39 @@ exports.deleteUser = async (req, res) => {
   }
 };
 
+// ================= RESTORE USER (admin only) =================
+// ✅ Reverses a soft delete: clears the deletion flag, re-activates the
+// account so it can sign in again. History (enrollments, purchases, etc.)
+// was never removed, so nothing else needs to be rebuilt.
+exports.restoreUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (req.user._id.toString() === id) {
+      return res.status(400).json({ message: "Admins cannot restore their own account" });
+    }
+
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    if (!user.deletedAt) {
+      return res.status(400).json({ message: "This account is not deleted" });
+    }
+
+    user.deletedAt = null;
+    user.deletedBy = null;
+    user.isActive = true;
+    await user.save();
+
+    res.status(200).json({
+      message: "User restored successfully",
+      user: { id: user._id, deletedAt: user.deletedAt, isActive: user.isActive }
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
 exports.createTrainer = async (req, res) => {
   try {
     // ✅ Defense-in-depth: route also has authorize("admin") but normalize here too

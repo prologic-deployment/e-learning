@@ -59,6 +59,16 @@ export class CourseService {
     return this.http.delete(`${this.apiUrl}/courses/${id}`);
   }
 
+  // Restaurer un cours archivé
+  restoreCourse(id: string): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/courses/${id}/restore`, {});
+  }
+
+  // Archiver un cours
+  archiveCourse(id: string): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/courses/${id}/archive`, {});
+  }
+
   // Approuver un cours — l'admin y fixe le prix (le formateur ne le fait pas)
   approveCourse(id: string, price?: number): Observable<any> {
     const body = typeof price === 'number' ? { price } : {};

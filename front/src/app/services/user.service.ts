@@ -27,6 +27,11 @@ export class UserService {
     return this.http.delete(`${this.apiUrl}/users/${userId}`);
   }
 
+  // Restaurer un user supprimé
+  restoreUser(userId: string): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/users/${userId}/restore`, {});
+  }
+
   // Créer un trainer
   createTrainer(data: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/users/create-trainer`, data);
