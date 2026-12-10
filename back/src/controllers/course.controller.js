@@ -72,7 +72,7 @@ exports.getAllCourses = async (req, res) => {
     // "admin sees everything" branch could never run — pending courses never
     // reached the admin dashboard. Back-office lists use the authenticated
     // GET /api/courses/trainer/all (getAllCoursesForTrainer) instead.
-    let filter = { isApproved: true };
+    let filter = { isApproved: true, isArchived: { $ne: true } };
 
     // ✅ Recherche par titre, description et tags — user input escaped (ReDoS + 500 fix)
     if (req.query.search) {
@@ -158,15 +158,15 @@ exports.getCourseFacets = async (req, res) => {
   try {
     const [byCategory, bySubCategory, byPrice] = await Promise.all([
       Course.aggregate([
-        { $match: { isApproved: true } },
+        { $match: { isApproved: true, isArchived: { $ne: true } } },
         { $group: { _id: "$category", count: { $sum: 1 } } }
       ]),
       Course.aggregate([
-        { $match: { isApproved: true, subCategory: { $nin: [null, ""] } } },
+        { $match: { isApproved: true, isArchived: { $ne: true }, subCategory: { $nin: [null, ""] } } },
         { $group: { _id: { category: "$category", subCategory: "$subCategory" }, count: { $sum: 1 } } }
       ]),
       Course.aggregate([
-        { $match: { isApproved: true } },
+        { $match: { isApproved: true, isArchived: { $ne: true } } },
         { $group: { _id: { $cond: [{ $gt: ["$price", 0] }, "paid", "free"] }, count: { $sum: 1 } } }
       ])
     ]);
@@ -203,9 +203,9 @@ exports.getCourseById = async (req, res) => {
       return res.status(404).json({ message: "Course not found" });
     }
     const course = await Course.findById(req.params.id)
-      // ✅ The answer key is needed by the course owner/admin to edit the exam;
-      // strip() below removes it for everyone else.
-      .select("+finalExam.questions.correctAnswer")
+      // ✅ isArchived is `select: false` in the schema — must be selected
+      // explicitly so the archived check below actually runs.
+      .select("+isArchived +finalExam.questions.correctAnswer")
       .populate("trainer", "firstname lastname avatar") // ✅ never expose trainer email
       // ✅ Public curriculum outline only — titles/type/order, never content or quizzes
       .populate({ path: "lessons", select: "title contentType order isFree", options: { sort: { order: 1 } } });

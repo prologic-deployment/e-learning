@@ -13,10 +13,15 @@ const { completeIfEligible } = require("../services/certificate.service");
 exports.getMyEnrollments = async (req, res) => {
   try {
     const enrollments = await Enrollment.find({ user: req.user._id })
-      .populate("course", "title description category")
+      .populate("course", "title description category isApproved +isArchived")
       .exec();
 
-    res.status(200).json(enrollments);
+    // ✅ Archived (or deleted) courses must not show up in a learner's "My courses".
+    const visible = enrollments.filter(e =>
+      e.course && !e.course.isArchived && e.course.isApproved !== false
+    );
+
+    res.status(200).json(visible);
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }
