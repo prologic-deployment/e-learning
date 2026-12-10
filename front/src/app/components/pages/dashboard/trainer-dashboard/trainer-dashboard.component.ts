@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ChangeDetectionStrategy, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../services/auth.service';
 import { StatsService } from '../../../../services/stats.service';
@@ -54,6 +54,7 @@ export class TrainerDashboardComponent implements OnInit {
   // Lessons
   newLesson = { title: '', content: '' };
   lessonFile: File | null = null;
+  @ViewChild('lessonFileInput') lessonFileInput?: ElementRef<HTMLInputElement>;
   lessonLoading = false;
   lessonSuccess = '';
   lessonError = '';
@@ -440,6 +441,7 @@ export class TrainerDashboardComponent implements OnInit {
         this.lessonSuccess = 'Lesson added ! ';
         this.newLesson = { title: '', content: '' };
         this.lessonFile = null;
+        if (this.lessonFileInput?.nativeElement) this.lessonFileInput.nativeElement.value = '';
         this.loadLessons(this.createdCourse._id);
         setTimeout(() => this.lessonSuccess = '', 3000);
       },

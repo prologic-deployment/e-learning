@@ -125,15 +125,19 @@ async function issueCertificate({ userId, courseId, score = null, notify = true 
     return { certificate: existing, created: false };
   }
 
-  const course = await Course.findById(courseId).select("title trainer");
+  const course = await Course.findById(courseId).select("title trainer").populate("trainer", "firstname lastname");
   if (!course) throw new Error("Course not found");
+
+  const trainerName = course.trainer ? `${course.trainer.firstname} ${course.trainer.lastname}` : "";
 
   let certificate;
   try {
     certificate = await Certificate.create({
       user: userId,
       course: courseId,
-      trainer: course.trainer,
+      trainer: course.trainer?._id || course.trainer,
+      courseTitle: course.title,
+      trainerName,
       date: new Date(),
       serial: newSerial(),
       score,

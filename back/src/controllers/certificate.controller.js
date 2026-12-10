@@ -50,7 +50,14 @@ exports.getMyCertificates = async (req, res) => {
       .populate("course", "title description")
       .populate("trainer", "firstname lastname");
 
-    res.status(200).json(certificates);
+    // ✅ B1: keep deleted-course certificates readable
+    const out = certificates.map(c => {
+      const obj = c.toObject();
+      if (!obj.course && obj.courseTitle) obj.course = { title: obj.courseTitle, description: '' };
+      if (!obj.trainer && obj.trainerName) obj.trainer = { firstname: obj.trainerName.split(' ')[0], lastname: obj.trainerName.split(' ').slice(1).join(' ') };
+      return obj;
+    });
+    res.status(200).json(out);
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
   }
@@ -77,7 +84,12 @@ exports.verifyCertificate = async (req, res) => {
       .populate("user", "firstname lastname") // ✅ NO email exposed publicly
       .populate("course", "title");
 
-    if (!certificate) {
+    if (!certificate || !certificate.user) {
+      return res.status(404).json({ message: "Certificate not found" });
+    }
+
+    const courseTitle = certificate.course?.title || certificate.courseTitle;
+    if (!courseTitle) {
       return res.status(404).json({ message: "Certificate not found" });
     }
 
@@ -87,7 +99,7 @@ exports.verifyCertificate = async (req, res) => {
       const secret = process.env.JWT_SECRET || "dev-only-secret";
       const expected = crypto
         .createHmac("sha256", secret)
-        .update(`${certificate.serial}|${certificate.user.firstname} ${certificate.user.lastname}|${certificate.course.title}`)
+        .update(`${certificate.serial}|${certificate.user.firstname} ${certificate.user.lastname}|${courseTitle}`)
         .digest("hex")
         .substring(0, 16)
         .toUpperCase();
@@ -100,7 +112,7 @@ exports.verifyCertificate = async (req, res) => {
       certificate: {
         serial: certificate.serial,
         holder: `${certificate.user.firstname} ${certificate.user.lastname}`,
-        course: certificate.course.title,
+        course: courseTitle,
         date: certificate.date,
         authentic
       }
@@ -143,15 +155,22 @@ exports.getPublicCertificate = async (req, res) => {
       .populate("user", "firstname lastname")
       .populate({ path: "course", select: "title category subCategory finalExam.questions trainer", populate: { path: "trainer", select: "firstname lastname" } });
 
-    if (!certificate || !certificate.user || !certificate.course) {
+    if (!certificate || !certificate.user) {
+      return res.status(404).json({ found: false, message: "Certificate not found" });
+    }
+
+    // ✅ B1: course may have been deleted; fall back to the snapshot stored on
+    // the certificate so it stays verifiable.
+    const courseTitle = certificate.course?.title || certificate.courseTitle;
+    if (!courseTitle) {
       return res.status(404).json({ found: false, message: "Certificate not found" });
     }
 
     const holder = `${certificate.user.firstname} ${certificate.user.lastname}`;
     const authentic = !!certificate.verificationCode &&
-      signature(certificate.serial, holder, certificate.course.title) === certificate.verificationCode;
+      signature(certificate.serial, holder, courseTitle) === certificate.verificationCode;
     const status = !authentic ? "invalid" : certificate.isValid ? "valid" : "revoked";
-    const trainer = certificate.course.trainer;
+    const trainer = certificate.course?.trainer || null;
 
     res.set("Cache-Control", "no-store");
     res.status(200).json({
@@ -162,10 +181,10 @@ exports.getPublicCertificate = async (req, res) => {
         serial: certificate.serial,
         verificationCode: certificate.verificationCode,
         holder,
-        course: certificate.course.title,
-        category: certificate.course.category || null,
-        subCategory: certificate.course.subCategory || null,
-        trainer: trainer ? `${trainer.firstname} ${trainer.lastname}` : null,
+        course: courseTitle,
+        category: certificate.course?.category || null,
+        subCategory: certificate.course?.subCategory || null,
+        trainer: trainer ? `${trainer.firstname} ${trainer.lastname}` : (certificate.trainerName || null),
         score: certificate.score ?? null,
         issuedAt: certificate.date,
         issuer: "Prologic Academy"

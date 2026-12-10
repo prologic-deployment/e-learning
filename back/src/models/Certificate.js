@@ -11,6 +11,9 @@ const certificateSchema = new mongoose.Schema({
     ref: "Course",
     required: true
   },
+  // ✅ Snapshot so the certificate stays verifiable even if the course is deleted
+  courseTitle: { type: String, default: null },
+  trainerName: { type: String, default: null },
   trainer: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"

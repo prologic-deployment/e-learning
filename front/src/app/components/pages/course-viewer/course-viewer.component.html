@@ -308,7 +308,7 @@
                         <p style="font-weight: 700; color: #0f172a; margin-bottom: 12px;">
                           {{ qi + 1 }}. {{ q.texte }}
                         </p>
-                        <div *ngFor="let opt of q.options; let oi = index" class="mb-2">
+                        <div *ngFor="let opt of q.options; let oi = index" class="mb-2" [hidden]="!opt?.trim()">
                           <div (click)="quizAnswers[qi] = oi"
                             style="display: flex; align-items: center; gap: 10px; padding: 10px 14px;
                               border-radius: 10px; cursor: pointer; transition: all 0.2s; border: 2px solid;"
@@ -468,6 +468,12 @@
                     <p style="color: #64748b; margin-bottom: 16px;">
                       Minimum required: {{ course.finalExam.noteMinimale }}%
                     </p>
+                    <p style="color: #64748b; margin-bottom: 16px; font-size: 13px;">
+                      Attempts used: {{ finalExamAttemptsUsed }} / {{ finalExamMaxAttempts }}
+                      <span *ngIf="finalExamMaxAttempts - finalExamAttemptsUsed > 0">
+                        — {{ finalExamMaxAttempts - finalExamAttemptsUsed }} remaining
+                      </span>
+                    </p>
                     <button (click)="openFinalExam()"
                       style="padding: 10px 24px; border: none; border-radius: 12px;
                         background: linear-gradient(135deg, #f59e0b, #f97316);
@@ -493,7 +499,7 @@
                     <p style="font-weight: 700; color: #0f172a; margin-bottom: 12px;">
                       {{ qi + 1 }}. {{ q.texte }}
                     </p>
-                    <div *ngFor="let opt of q.options; let oi = index" class="mb-2">
+                    <div *ngFor="let opt of q.options; let oi = index" class="mb-2" [hidden]="!opt?.trim()">
                       <div (click)="finalExamAnswers[qi] = oi"
                         style="display: flex; align-items: center; gap: 10px; padding: 10px 14px;
                           border-radius: 10px; cursor: pointer; transition: all 0.2s; border: 2px solid;"

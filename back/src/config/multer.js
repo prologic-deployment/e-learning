@@ -22,7 +22,7 @@ createFolder("uploads/cvs");
 const getDestination = (file) => {
   const ext = path.extname(file.originalname).toLowerCase();
   const videoTypes = [".mp4", ".mov", ".avi", ".mkv"];
-  const imageTypes = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+  const imageTypes = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".jfif"];
 
   if (videoTypes.includes(ext)) return "uploads/videos";
   if (ext === ".pdf") return "uploads/pdfs";
@@ -54,7 +54,7 @@ const fileFilter = (req, file, cb) => {
   // image and PDF, and lets the student download everything else.
   if (file.fieldname === "contentFile") return cb(null, true);
 
-  const allowedTypes = /pdf|mp4|mov|avi|mkv|jpg|jpeg|png|webp|gif/;
+  const allowedTypes = /pdf|mp4|mov|avi|mkv|jpg|jpeg|png|webp|gif|jfif/;
   const extname = allowedTypes.test(
     path.extname(file.originalname).toLowerCase()
   );

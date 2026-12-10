@@ -965,7 +965,7 @@
             <label style="font-size: 13px; font-weight: 600; color: #374151;">
               Content File <small class="text-muted fw-normal">(PDF, video, image or any other file)</small>
             </label>
-            <input type="file" class="form-control mt-1" accept="*/*"
+            <input #lessonFileInput type="file" class="form-control mt-1" accept="*/*"
               (change)="onLessonFileSelected($event)"
               style="border-radius: 10px; border: 1.5px solid #e2e8f0; padding: 10px 15px;">
           </div>

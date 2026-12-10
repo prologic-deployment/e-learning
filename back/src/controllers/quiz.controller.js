@@ -106,12 +106,30 @@ const normalizeQuestions = (questions) => {
   }));
 };
 
+// ✅ T1: refuse a quiz/exam whose correct answer is empty or missing.
+const validateQuestions = (questions) => {
+  if (!Array.isArray(questions) || questions.length === 0) return 'At least one question is required';
+  for (const q of questions) {
+    const opts = (q.options || []).map(o => String(o || '').trim());
+    const nonEmpty = opts.filter(o => o !== '');
+    if (nonEmpty.length < 2) return 'Each question must have at least 2 options';
+    const idx = Number(q.correctAnswer);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= opts.length || opts[idx] === '') {
+      return 'The correct answer cannot be empty';
+    }
+    if (!String(q.texte || '').trim()) return 'Each question must have a text';
+  }
+  return null;
+};
+
 exports.addQuizToLesson = async (req, res) => {
   try {
     const lesson = await loadLessonWithOwnership(req, res);
     if (!lesson) return;
 
     const { questions, noteMinimale, maxAttempts, timeLimit } = req.body;
+    const qErr = validateQuestions(questions);
+    if (qErr) return res.status(400).json({ success: false, message: qErr });
     lesson.quiz = {
       questions: normalizeQuestions(questions),
       noteMinimale: noteMinimale || 70,
@@ -135,6 +153,8 @@ exports.addQuiz2ToLesson = async (req, res) => {
     if (!lesson) return;
 
     const { questions, noteMinimale, maxAttempts } = req.body;
+    const qErr2 = validateQuestions(questions);
+    if (qErr2) return res.status(400).json({ success: false, message: qErr2 });
     lesson.quiz2 = {
       questions: normalizeQuestions(questions),
       noteMinimale: noteMinimale || 70,
@@ -228,6 +248,8 @@ exports.addFinalExam = async (req, res) => {
     }
 
     const { questions, noteMinimale, maxAttempts, timeLimit } = req.body;
+    const qErr3 = validateQuestions(questions);
+    if (qErr3) return res.status(400).json({ success: false, message: qErr3 });
     course.finalExam = {
       questions: normalizeQuestions(questions),
       noteMinimale: noteMinimale || 70,

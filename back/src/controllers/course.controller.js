@@ -20,6 +20,15 @@ exports.createCourse = async (req, res) => {
   try {
     const { title, description, tags, price, category, subCategory } = req.body;
 
+    // ✅ T3: validate required fields server-side instead of letting Mongoose
+    // throw a raw 500 "Server error".
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({ message: "Title is required" });
+    }
+    if (!description || !String(description).trim()) {
+      return res.status(400).json({ message: "Description is required" });
+    }
+
     // ✅ Cover image comes as multipart/form-data (field: bgImage)
     const bgImage = coverUrl(req.file);
 
@@ -189,6 +198,10 @@ exports.getCourseFacets = async (req, res) => {
 // Public-safe: anonymous users get the course sheet without content/answers.
 exports.getCourseById = async (req, res) => {
   try {
+    const mongoose = require("mongoose");
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: "Course not found" });
+    }
     const course = await Course.findById(req.params.id)
       // ✅ The answer key is needed by the course owner/admin to edit the exam;
       // strip() below removes it for everyone else.
@@ -201,16 +214,23 @@ exports.getCourseById = async (req, res) => {
       return res.status(404).json({ message: "Course not found" });
     }
 
-    const plain = course.toObject();
-
+    // ✅ T2: a non-approved (pending) or archived course is not publicly
+    // viewable; only its owner or an admin may open it.
     const userRole = Array.isArray(req.user?.role) ? req.user.role[0] : req.user?.role;
-    // ✅ ANSWER KEY POLICY: kept ONLY for its author (course owner) or an admin —
-    // they need it to edit the exam from their dashboards. Learners, managers
-    // and anonymous visitors get it stripped.
     const isOwnerOrAdmin = !!req.user && (
       userRole === "admin" ||
-      course.trainer._id.toString() === req.user._id.toString()
+      course.trainer?._id?.toString() === req.user._id.toString() ||
+      course.trainer?.toString() === req.user._id.toString()
     );
+    if ((course.isArchived || !course.isApproved) && !isOwnerOrAdmin) {
+      return res.status(404).json({ message: "Course not found or not approved" });
+    }
+
+    const plain = course.toObject();
+
+    // ✅ ANSWER KEY POLICY: kept ONLY for its author (course owner) or an admin —
+    // they need it to edit the exam from their dashboards. Learners, managers
+    // and anonymous visitors get it stripped. (isOwnerOrAdmin already computed above)
 
     const strip = (questions) => {
       if (!Array.isArray(questions)) return;
@@ -346,19 +366,23 @@ exports.deleteCourse = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    // ✅ DATA INTEGRITY: cascade-delete dependent records so the platform
-    // never keeps orphaned lessons/enrollments/purchases/reviews/certificates.
+    // ✅ SOFT DELETE: keep already-issued certificates verifiable even after
+    // the course is removed. The course document is retained (archived) so its
+    // title/trainer stay available for certificate verification; dependent
+    // lessons/enrollments/purchases/reviews are cleared, certificates are kept.
     const Lesson = require("../models/Lesson");
     const Review = require("../models/Review");
-    const Certificate = require("../models/Certificate");
 
     await Lesson.deleteMany({ course: id });
     await Enrollment.deleteMany({ course: id });
     await Purchase.deleteMany({ course: id });
     await Review.deleteMany({ course: id });
-    await Certificate.deleteMany({ course: id });
 
-    await Course.findByIdAndDelete(id);
+    await Course.findByIdAndUpdate(id, {
+      isArchived: true,
+      isApproved: false,
+      archivedAt: new Date()
+    });
 
     // 🗑️ INVALIDER LE CACHE
     await Promise.all([
@@ -471,9 +495,8 @@ exports.getAllCoursesForTrainer = async (req, res) => {
     // ✅ DATA LEAK FIX: trainers only see their own courses (admin sees all,
     // approved AND pending — this is the admin's approval queue)
     const userRole = Array.isArray(req.user.role) ? req.user.role[0] : req.user.role;
-    const filter = userRole === "admin"
-      ? { isArchived: { $ne: true } }      // archived courses have their own tab
-      : { trainer: req.user._id };
+    const filter = { isArchived: { $ne: true } };
+    if (userRole !== "admin") filter.trainer = req.user._id;
 
     // Optional search (escaped, case-insensitive) on title / description / tags
     if (req.query.search) {

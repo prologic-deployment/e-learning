@@ -146,9 +146,8 @@ export class ChatbotComponent implements OnInit {
   }
 
   useSuggestedQuestion(q: string): void {
-    // Enlever l'emoji du début
-    const clean = q.replace(/^[^\s]+\s/, '');
-    this.sendMessage(clean);
+    // ✅ N2: do not strip the first word of the suggested question
+    this.sendMessage(q);
   }
 
   scrollToBottom(): void {

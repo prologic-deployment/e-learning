@@ -54,9 +54,17 @@ exports.updateProfile = async (req, res) => {
   try {
     const { firstname, lastname, phone, address } = req.body;
 
+    // ✅ N3/N4: validate required fields server-side.
+    if (!firstname || !String(firstname).trim()) {
+      return res.status(400).json({ message: "First name is required" });
+    }
+    if (phone && !/^\+?[0-9\s\-]{6,20}$/.test(String(phone).trim())) {
+      return res.status(400).json({ message: "Invalid phone number" });
+    }
+
     const updated = await User.findByIdAndUpdate(
       req.user._id,
-      { firstname, lastname, phone, address },
+      { firstname: String(firstname).trim(), lastname, phone, address },
       { new: true }
     ).select("firstname lastname email phone address avatar");
 

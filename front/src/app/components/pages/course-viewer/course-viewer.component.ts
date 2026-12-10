@@ -60,6 +60,8 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
   finalExamSubmitted = false;
   finalExamScore = 0;
   finalExamPassed = false;
+  finalExamAttemptsUsed = 0;
+  finalExamMaxAttempts = 3;
   finalExamLoading = false;
   finalExamLoadingPaper = false;
   finalExamError = '';
@@ -510,6 +512,8 @@ export class CourseViewerComponent implements OnInit, OnDestroy {
         this.finalExamSubmitted = true;
         this.finalExamScore = res.score;
         this.finalExamPassed = res.passed;
+        this.finalExamAttemptsUsed = res.attemptsUsed || this.finalExamAttemptsUsed;
+        this.finalExamMaxAttempts = res.maxAttempts || this.finalExamMaxAttempts;
         this.stopFinalExamTimer();
         if (res.passed) this.courseCompleted = true;
         this.cdr.detectChanges();

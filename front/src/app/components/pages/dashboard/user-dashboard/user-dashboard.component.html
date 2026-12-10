@@ -872,7 +872,7 @@
             <span style="background: #0B0D12;
               color: white; padding: 5px 16px; border-radius: 20px;
               font-size: 12px; font-weight: 600;">
-              <i class="bx bx-user"></i> {{ profile?.user?.role }}
+              <i class="bx bx-user"></i> {{ (profile?.user?.role?.[0] || profile?.user?.role) === 'user' ? 'Learner' : (profile?.user?.role?.[0] || profile?.user?.role) }}
             </span>
 
             <div class="mt-4">

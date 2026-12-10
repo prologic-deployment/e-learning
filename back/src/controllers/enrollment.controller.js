@@ -13,7 +13,7 @@ const { completeIfEligible } = require("../services/certificate.service");
 exports.getMyEnrollments = async (req, res) => {
   try {
     const enrollments = await Enrollment.find({ user: req.user._id })
-      .populate("course", "title description")
+      .populate("course", "title description category")
       .exec();
 
     res.status(200).json(enrollments);
