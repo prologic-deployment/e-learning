@@ -26,8 +26,8 @@ exports.pay = async (req, res) => {
     const order = await pay(req.user, { voucherCode: req.body?.voucherCode, card: req.body?.card });
 
     await Promise.all([
-      invalidateCache("cache:GET:/api/enrollments:*"),
-      ...order.purchases.map(p => invalidateCache(`cache:GET:/api/courses/${p.courseId}:*`))
+      invalidateCache("cache:GET:/api/enrollments*"),
+      ...order.purchases.map(p => invalidateCache(`cache:GET:/api/courses/${p.courseId}*`))
     ]).catch(() => {});
 
     createNotification(

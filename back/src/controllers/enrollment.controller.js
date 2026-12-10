@@ -63,7 +63,7 @@ exports.updateProgress = async (req, res) => {
       .catch(err => { console.error('⚠️ Certificate error:', err.message); return null; });
     checkEnrollmentBadges(req.user._id).catch(console.error);
 
-    await invalidateCache('cache:GET:/api/enrollments:*');
+    await invalidateCache('cache:GET:/api/enrollments*');
 
     res.status(200).json({
       message: "Progress updated",
@@ -116,9 +116,9 @@ exports.enrollInCourse = async (req, res) => {
 
    
     await Promise.all([
-      invalidateCache('cache:GET:/api/enrollments:*'),
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${courseId}:*`)  
+      invalidateCache('cache:GET:/api/enrollments*'),
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${courseId}*`)  
     ]);
 
     res.status(201).json({

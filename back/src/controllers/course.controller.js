@@ -52,7 +52,7 @@ exports.createCourse = async (req, res) => {
 
     await course.save();
 
-    await invalidateCache('cache:GET:/api/courses:*');
+    await invalidateCache('cache:GET:/api/courses*');
 
     if (isApproved) {
       await notifyNewCourse(course);
@@ -344,8 +344,8 @@ exports.updateCourse = async (req, res) => {
     await course.save();
 
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${id}:*`)
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${id}*`)
     ]);
 
     res.status(200).json({ message: "Course updated successfully", course });
@@ -386,9 +386,9 @@ exports.deleteCourse = async (req, res) => {
 
     // 🗑️ INVALIDER LE CACHE
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${id}:*`),
-      invalidateCache('cache:GET:/api/enrollments:*')  // Les enrollments peuvent être affectés
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${id}*`),
+      invalidateCache('cache:GET:/api/enrollments*')  // Les enrollments peuvent être affectés
     ]);
 
     res.status(200).json({ message: "Course deleted successfully" });
@@ -425,8 +425,8 @@ exports.approveCourse = async (req, res) => {
     await course.save();
 
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${id}:*`)
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${id}*`)
     ]);
 
     notifyNewCourse(course);
@@ -472,9 +472,9 @@ exports.enrollCourse = async (req, res) => {
     // 🗑️ INVALIDER LE CACHE
     // (car les stats du cours peuvent changer : nombre d'inscrits, etc.)
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${id}:*`),
-      invalidateCache('cache:GET:/api/enrollments:*')
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${id}*`),
+      invalidateCache('cache:GET:/api/enrollments*')
     ]);
 
     res.status(201).json({
@@ -529,8 +529,8 @@ exports.restoreCourse = async (req, res) => {
     await course.save();
 
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${course._id}:*`)
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${course._id}*`)
     ]);
 
     res.status(200).json({ message: "Course restored successfully", course });
@@ -554,8 +554,8 @@ exports.archiveCourse = async (req, res) => {
     await course.save();
 
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${course._id}:*`)
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${course._id}*`)
     ]);
 
     res.status(200).json({ message: "Course archived successfully", course });
@@ -591,8 +591,8 @@ exports.setSale = async (req, res) => {
     }
     await course.save();
     await Promise.all([
-      invalidateCache('cache:GET:/api/courses:*'),
-      invalidateCache(`cache:GET:/api/courses/${course._id}:*`)
+      invalidateCache('cache:GET:/api/courses*'),
+      invalidateCache(`cache:GET:/api/courses/${course._id}*`)
     ]);
     const { priceInfo } = require("../utils/pricing");
     res.status(200).json({ message: "Promotion updated", course: { _id: course._id, title: course.title, salePrice: course.salePrice, saleEndsAt: course.saleEndsAt, ...priceInfo(course) } });

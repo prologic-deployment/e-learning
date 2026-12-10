@@ -65,6 +65,16 @@ app.use(
   })
 );
 
+// ✅ Prevent browsers/proxies from caching API responses: after an admin archives
+// or restores a course, a cached GET /api/courses would still show the stale
+// (archived) list. Force revalidation on every request.
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
 // ✅ Body size limits (DoS protection)
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
